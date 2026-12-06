@@ -1,0 +1,12 @@
+const integer=(n,min=0,max=30)=>{if(!Number.isInteger(n)||n<min||n>max)throw new RangeError('عدد صحيح خارج حدود النموذج');return n;};
+export const clamp01=p=>Math.max(0,Math.min(1,Number.isFinite(+p)?+p:0));
+export function binaryFission(start,rounds){integer(start,1,1000);integer(rounds,0,20);return start*2**rounds;}
+export function regeneration(kind,centralDisc=true){return {whole:['planaria','hydra'].includes(kind)||(kind==='starfish'&&centralDisc),reason:kind==='starfish'?'يلزم جزء من القرص المركزي مع الذراع':'التجدد إلى فرد يختلف عن التئام الجرح'};}
+export function ploidy(event){const values={mitosis:[2,2],meiosis:[2,1],fertilization:[1,2],tripleFusion:[1,3]};if(!values[event])throw new RangeError('مرحلة غير معروفة');return {before:values[event][0],after:values[event][1]};}
+export function flowerProducts(mothers=1){integer(mothers,0,100);return {microspores:mothers*4,pollenGrains:mothers*4,maleNuclei:mothers*8,embryoSacs:mothers,eggCells:mothers,embryoSacNuclei:mothers*8};}
+export function gametogenesis(kind,mothers=1){integer(mothers,0,100);if(!['sperm','ovum'].includes(kind))throw new RangeError('نوع غير معروف');return kind==='sperm'?{gametes:4*mothers,polarBodies:0,ploidy:1}:{gametes:mothers,polarBodies:3*mothers,ploidy:1};}
+export function doubleFertilization(success=true){return success?{zygote:2,endosperm:3,seeds:true}:{zygote:0,endosperm:0,seeds:false};}
+export function cycleState(day=1,pregnant=false){day=integer(day,1,28);return {day,phase:day<=5?'الطمث':day<14?'نمو الحويصلة':day===14?'التبويض':'الجسم الأصفر',ovulation:day===14,dominant:day<14?'إستروجين':day===14?'LH':'بروجسترون',lining:day<=5?'تتهدم':day<14?'تُعاد بناؤها':'تزداد استعدادًا',next:pregnant?'استمرار الجسم الأصفر في بداية الحمل':'ضمور الجسم الأصفر ثم طمث جديد'};}
+export function stageAt(progress,stages){if(!Array.isArray(stages)||!stages.length)throw new RangeError('مراحل مطلوبة');return stages[Math.min(stages.length-1,Math.floor(clamp01(progress)*stages.length))];}
+export function twinOrigin(kind){if(!['identical','fraternal'].includes(kind))throw new RangeError('نوع غير معروف');return kind==='identical'?{eggs:1,sperm:1,zygotes:1,embryos:2,sameGenes:true}:{eggs:2,sperm:2,zygotes:2,embryos:2,sameGenes:false};}
+export function parthenogenesis(kind,fertilized=false){if(kind==='bee')return {ploidy:fertilized?2:1,offspring:fertilized?'ملكة أو شغالة بحسب الغذاء':'ذكر'};if(kind==='aphid')return {ploidy:2,offspring:'إناث من بويضات ميتوزية في التوالد البكري'};throw new RangeError('مثال غير موثق');}
