@@ -1,4 +1,5 @@
-import {esc,svg,label,select,range,toggle,mountScene} from './kit.js';
+import {esc,svg,label,select,range,toggle} from './kit.js';
+import {mountMolecularLab as mountScene} from './bio56-mount.js';
 import {palette,ink,line,arrow,panel,base,strand,bacterium} from './chapter5.js';
 import {complementDNA} from '../science/chapter5.js';
 import {transcribe,anticodon,readCodon,translateRNA,hybridization,restrictionSites,ligateCompatible,pcrCopies,reverseTranscribe,peptideModel,AMINO_NAMES} from '../science/chapter6.js';

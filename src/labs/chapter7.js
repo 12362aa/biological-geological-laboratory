@@ -2,6 +2,7 @@ import {mountScene,select,range,toggle} from './kit.js';
 import {earthLayers,geologyBranches,foldY,faultMotion,crystalSystems,projectPoint,mineralSamples,crystalGeometry,unconformityState} from '../science/chapter7.js';
 import {frame,label,path,rect,circle,line,arrow,dots,strata,caption,rock,crystal,palette} from './geology-art.js';
 import {rockScenes} from './geology-rocks.js';
+import {mountGeologyDevice} from './bio7-geology-device.js';
 const generalNote='الرسم قطاع أو عينة تعليمية أصلية، والألوان والسرعة والأبعاد للتوضيح. قارن الحالات وسجّل الدليل؛ ليست قياسات ميدانية.';
 function fieldDraw(s,p){
  const focus={physical:[230,150],mineral:[670,165],water:[300,310],structure:[610,310],strata:[750,280],fossil:[445,280],chemical:[670,165],engineering:[185,192],petroleum:[570,365],geophysics:[420,180]}[s.branch];
@@ -53,4 +54,4 @@ export const structuralScenes={
  'mineral-optics':{initial:()=>({sample:'hematite',test:'streak'}),controls:s=>select('العينة','sample',Object.entries(mineralSamples).map(([id,m])=>[id,m.name]),s.sample)+select('الاختبار','test',[['streak','مخدش العينة'],['light','إضاءة البريق']],s.test),act:(s,k,v)=>{s[k]=v;},draw:opticsDraw,readings:s=>{const m=mineralSamples[s.sample];return{'العينة':m.name,'المخدش':m.streakName,'البريق':m.luster,'صفة إضافية':m.cleavage};}}
 };
 export const scenes={...structuralScenes,...rockScenes};
-export function mountLab(host,lesson){const config=scenes[lesson.lab.type];if(!config)throw new Error('Unknown geology lab: '+lesson.lab.type);return mountScene(host,lesson,{note:generalNote,duration:11000,...config});}
+export function mountLab(host,lesson){const config=scenes[lesson.lab.type];if(!config)throw new Error('Unknown geology lab: '+lesson.lab.type);return mountScene(host,lesson,{note:generalNote,duration:11000,...config,mountDevice:context=>mountGeologyDevice(context,lesson.lab.type)});}

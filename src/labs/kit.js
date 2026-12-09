@@ -28,19 +28,31 @@ export function createNotebook(host,key){
  host.addEventListener('click',event=>{if(event.target.closest('[data-clear-notebook]')){rows=[];saveLocal(storageKey,rows);render();}},{signal:abort.signal});render();
  return {record(title,values){rows.push({title:String(title),values:Object.fromEntries(Object.entries(values).map(([k,v])=>[k,String(v)]))});rows=rows.slice(-30);saveLocal(storageKey,rows);render();},destroy(){abort.abort();}};
 }
-export function mountScene(host,lesson,{initial,controls,act,draw,readings,note='',duration=12000,repeat=true,autoplay=true}){
+export function mountScene(host,lesson,{initial,controls,act,draw,readings,note='',duration=12000,repeat=true,autoplay=true,mountDevice=null}){
  const abort=new AbortController(),motion=matchMedia('(prefers-reduced-motion: reduce)');
  let state=initial(),position=motion.matches?duration:0,time=0,paused=motion.matches||!autoplay,repeating=repeat,alive=true,raf=0,last=0,lastRender=0;
  host.innerHTML=`<div class="lab-toolbar"><button type="button" class="play-button" data-action="play"></button><button type="button" class="quiet-button" data-action="step">خطوة واحدة</button><button type="button" class="quiet-button" data-action="reset">إعادة الضبط</button><button type="button" class="quiet-button" data-action="record">سجّل المشاهدة</button><label class="check-control"><input type="checkbox" data-action="repeat" ${repeating?'checked':''}>تكرار العرض</label></div><div class="lab-controls">${controls(state)}</div><p class="motion-hint">عرض توضيحي قابل للتكرار؛ لا يمثل زمنًا أو قياسًا حقيقيًا. داخل المشهد: مسافة للتشغيل، سهم يمين لخطوة، وR للإعادة.</p><div class="lab-viewport" tabindex="0" role="region" aria-label="مشهد ${esc(lesson.lab.title)}"><div class="lab-scene"></div></div><div class="lab-readings"></div><p class="lab-note">${rich(note)}</p><div class="notebook-host"></div>`;
  const viewport=host.querySelector('.lab-viewport'),scene=host.querySelector('.lab-scene'),outputs=host.querySelector('.lab-readings'),controlsHost=host.querySelector('.lab-controls'),play=host.querySelector('[data-action=play]');
  const notebook=createNotebook(host.querySelector('.notebook-host'),lesson.id);
+ let device=null,deviceLost=false,diagramOpen=false,invalidationQueued=false,lastScene='',lastReadings='';
+ const deviceStage=document.createElement('div'),canvas=document.createElement('canvas'),diagramButton=document.createElement('button');
+ deviceStage.className='lab-device-stage';deviceStage.hidden=true;canvas.className='bio-device-canvas';canvas.setAttribute('role','img');canvas.setAttribute('aria-label',`نموذج مجسم: ${lesson.lab.title}`);deviceStage.append(canvas);viewport.prepend(deviceStage);
+ diagramButton.type='button';diagramButton.className='quiet-button diagram-toggle';diagramButton.dataset.action='diagram';diagramButton.hidden=true;diagramButton.textContent='افتح الرسم المفسّر';diagramButton.setAttribute('aria-expanded','false');viewport.before(diagramButton);
+ const invalidate=()=>{if(!alive||invalidationQueued)return;invalidationQueued=true;queueMicrotask(()=>{invalidationQueued=false;if(alive)render();});};
+ canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();deviceLost=true;invalidate();},{signal:abort.signal});
+ if(typeof mountDevice==='function'){try{deviceStage.hidden=false;device=mountDevice({canvas,invalidate})||null;}catch{device=null;}if(!device)deviceStage.hidden=true;}
+ const resizeObserver=typeof ResizeObserver==='function'?new ResizeObserver(invalidate):null;resizeObserver?.observe(viewport);
  const phase=()=>Math.min(1,position/duration);
  function syncButton(){play.textContent=paused?(position>=duration?'أعد عرض الحركة':'تشغيل الحركة'):'إيقاف الحركة';play.setAttribute('aria-pressed',String(!paused));}
  function render(updateControls=false){
   if(!alive)return;
   if(updateControls){const focused=document.activeElement?.dataset?.control;controlsHost.innerHTML=controls(state);if(focused){const replacement=[...controlsHost.querySelectorAll('[data-control]')].find(el=>el.dataset.control===focused);replacement?.focus({preventScroll:true});}}
-  scene.innerHTML=draw(state,phase(),time/1000);
-  outputs.innerHTML=Object.entries(readings(state,phase())).map(([key,value])=>`<div class="reading"><span>${rich(key)}</span><strong>${rich(value)}</strong></div>`).join('');syncButton();
+  let deviceVisible=false;
+  if(device&&!deviceLost){deviceStage.hidden=false;try{deviceVisible=device.render(state,phase(),time/1000)!==false;}catch{deviceLost=true;try{device.dispose();}catch{}device=null;}}
+  deviceStage.hidden=!deviceVisible;diagramButton.hidden=!deviceVisible;
+  scene.hidden=deviceVisible&&!diagramOpen;
+  if(!scene.hidden){const nextScene=draw(state,phase(),time/1000);if(nextScene!==lastScene){scene.innerHTML=nextScene;lastScene=nextScene;}}
+  const nextReadings=Object.entries(readings(state,phase())).map(([key,value])=>`<div class="reading"><span>${rich(key)}</span><strong>${rich(value)}</strong></div>`).join('');if(nextReadings!==lastReadings){outputs.innerHTML=nextReadings;lastReadings=nextReadings;}syncButton();
  }
  function tick(timestamp){
   if(!alive||paused)return;
@@ -59,6 +71,7 @@ export function mountScene(host,lesson,{initial,controls,act,draw,readings,note=
   if(event.type==='change'&&['range','number'].includes(target.type))return;
   if(event.type==='change'&&isAction&&key!=='repeat')return;
   if(isAction){
+   if(key==='diagram'){diagramOpen=!diagramOpen;diagramButton.textContent=diagramOpen?'أغلق الرسم المفسّر':'افتح الرسم المفسّر';diagramButton.setAttribute('aria-expanded',String(diagramOpen));render();return;}
    if(key==='play'){paused=!paused;if(!paused&&position>=duration)position=0;render();animate();return;}
    if(key==='step'){paused=true;cancelAnimationFrame(raf);if(position>=duration)position=0;position=Math.min(duration,position+duration/20);time+=duration/20;render();return;}
    if(key==='reset'){state=initial();position=motion.matches?duration:0;time=0;paused=motion.matches||!autoplay;render(true);animate();return;}
@@ -76,5 +89,5 @@ export function mountScene(host,lesson,{initial,controls,act,draw,readings,note=
  viewport.addEventListener('keydown',event=>{if(event.target!==viewport)return;const key=event.code==='Space'?'play':event.code==='ArrowRight'?'step':event.code==='KeyR'?'reset':null;if(key){event.preventDefault();host.querySelector(`[data-action=${key}]`).click();}},{signal:abort.signal});
  const motionChanged=()=>{if(motion.matches){paused=true;position=duration;cancelAnimationFrame(raf);render();}};
  motion.addEventListener?.('change',motionChanged);render();animate();
- return()=>{alive=false;abort.abort();cancelAnimationFrame(raf);motion.removeEventListener?.('change',motionChanged);notebook.destroy();};
+ return()=>{if(!alive)return;alive=false;abort.abort();resizeObserver?.disconnect();cancelAnimationFrame(raf);motion.removeEventListener?.('change',motionChanged);notebook.destroy();try{device?.dispose();}catch{}device=null;};
 }
