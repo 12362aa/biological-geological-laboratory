@@ -1,3 +1,4 @@
+import {mineralContactFrame} from './geology-contact.js';
 import * as THREE from '../../vendor/three/build/three.module.min.js';
 import {foldY,faultMotion,crystalGeometry,mineralSamples,igneousGroup,bowenAt,unconformityState,intrusionSection,energyState,scratchResult,geologyBranches} from '../science/chapter7.js';
 
@@ -22,7 +23,8 @@ export function geologyDeviceFrame(type,state={},phase=0){
  if(type==='unconformity')return{type,p,history:unconformityState(state.kind,Number(state.stage))};
  if(type==='igneous-forms'&&['laccolith','lopolith'].includes(state.form))return{type,p,intrusion:intrusionSection(state.form,p)};
  if(type==='sedimentary-energy')return{type,p,energy:energyState(state.mode,state.shaleHeat)};
- if(type==='hardness-cleavage')return{type,p,scratch:state.mode==='scratch'?scratchResult(state.tool,state.mineral):null,mode:state.mode,fracture:state.break};
+ if(type==='mineral-optics')return{type,p,streak:mineralContactFrame(state.test,p,{marked:Boolean(mineralSamples[state.sample]?.streak)})};
+ if(type==='hardness-cleavage')return{type,p,scratch:state.mode==='scratch'?scratchResult(state.tool,state.mineral):null,contact:mineralContactFrame(state.mode,p,{marked:state.mode==='scratch'&&scratchResult(state.tool,state.mineral).scratches}),mode:state.mode,fracture:state.break};
  if(type==='bowen-series')return{type,p,bowen:bowenAt(Number(state.stage))};
  return{type,p};
 }
@@ -75,16 +77,17 @@ export function mountGeologyDevice({canvas,invalidate},type){
  const sharedMaterials=new Set(materials),sharedTextures=new Set(textures);
  function clear(){for(const g of modelGeometries)g.dispose();for(const m of modelMaterials)m.dispose();for(const m of materials)if(!sharedMaterials.has(m)){m.dispose();materials.delete(m);}for(const t of textures)if(!sharedTextures.has(t)){t.dispose();textures.delete(t);}modelGeometries=new Set();modelMaterials=new Set();model.clear();}
  function rockySample(style='coarse',color='#b7aaa0',x=0,y=1.45,z=0,scale=1){
+  const specimenGroup=new THREE.Group();model.add(specimenGroup);
   const geometry=new THREE.IcosahedronGeometry(1.3,style==='glass'?1:3),position=geometry.attributes.position;
   for(let i=0;i<position.count;i++){const v=new THREE.Vector3().fromBufferAttribute(position,i),f=1+.075*Math.sin(v.x*8+v.y*11+v.z*6)+.035*Math.cos(v.z*13);v.multiplyScalar(f);v.y*=.68;position.setXYZ(i,v.x,v.y,v.z);}geometry.computeVertexNormals();
-  const mat=style==='glass'?material(color,{roughness:.08,metalness:.15}):material(color,{map:stoneTexture(13),roughness:.92});const sample=mesh(geometry,mat);sample.position.set(x,y,z);sample.scale.setScalar(scale);
+  const mat=style==='glass'?material(color,{roughness:.08,metalness:.15}):material(color,{map:stoneTexture(13),roughness:.92});const sample=mesh(geometry,mat,specimenGroup);sample.position.set(x,y,z);sample.scale.setScalar(scale);
   const size=style==='fine'?.025:style==='porphyry'?.026:.15;
   const grains=[];if(style!=='glass'&&style!=='vesicular')for(let i=0;i<(style==='fine'||style==='porphyry'?190:85);i++){
-   const a=hash(i*3+3)*Math.PI*2,b=Math.acos(2*hash(i*7+9)-1),r=1.305;const grain=mesh(new THREE.DodecahedronGeometry(size*(.5+hash(i+11)),0),mats[i%5]);grain.position.set(x+Math.cos(a)*Math.sin(b)*r*scale,y+Math.cos(b)*r*.68*scale,z+Math.sin(a)*Math.sin(b)*r*scale);grain.rotation.set(i*.7,i*.3,i*.13);grain.scale.setScalar(scale);grains.push(grain);
+   const a=hash(i*3+3)*Math.PI*2,b=Math.acos(2*hash(i*7+9)-1),r=1.305;const grain=mesh(new THREE.DodecahedronGeometry(size*(.5+hash(i+11)),0),mats[i%5],specimenGroup);grain.position.set(x+Math.cos(a)*Math.sin(b)*r*scale,y+Math.cos(b)*r*.68*scale,z+Math.sin(a)*Math.sin(b)*r*scale);grain.rotation.set(i*.7,i*.3,i*.13);grain.scale.setScalar(scale);grains.push(grain);
   }
-  if(style==='porphyry')for(let i=0;i<12;i++){const a=hash(i+77)*Math.PI*2,b=Math.acos(2*hash(i+91)-1),grain=mesh(new THREE.OctahedronGeometry(.17*(.7+hash(i)),0),mats[(i+1)%5]);grain.position.set(x+Math.cos(a)*Math.sin(b)*1.31*scale,y+Math.cos(b)*1.31*.68*scale,z+Math.sin(a)*Math.sin(b)*1.31*scale);grain.scale.setScalar(scale);grain.rotation.set(i,.8*i,.3*i);}
-  if(style==='vesicular')for(let i=0;i<40;i++){const a=hash(i+5)*Math.PI*2,b=Math.acos(2*hash(i*5+9)-1),normal=new THREE.Vector3(Math.cos(a)*Math.sin(b),Math.cos(b)/.68,Math.sin(a)*Math.sin(b)).normalize();const pore=mesh(new THREE.CircleGeometry((.08+hash(i)*.07)*scale,16),dark);pore.position.set(x+Math.cos(a)*Math.sin(b)*1.31*scale,y+Math.cos(b)*1.31*.68*scale,z+Math.sin(a)*Math.sin(b)*1.31*scale);pore.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),normal);}
-  return{sample,grains};
+  if(style==='porphyry')for(let i=0;i<12;i++){const a=hash(i+77)*Math.PI*2,b=Math.acos(2*hash(i+91)-1),grain=mesh(new THREE.OctahedronGeometry(.17*(.7+hash(i)),0),mats[(i+1)%5],specimenGroup);grain.position.set(x+Math.cos(a)*Math.sin(b)*1.31*scale,y+Math.cos(b)*1.31*.68*scale,z+Math.sin(a)*Math.sin(b)*1.31*scale);grain.scale.setScalar(scale);grain.rotation.set(i,.8*i,.3*i);}
+  if(style==='vesicular')for(let i=0;i<40;i++){const a=hash(i+5)*Math.PI*2,b=Math.acos(2*hash(i*5+9)-1),normal=new THREE.Vector3(Math.cos(a)*Math.sin(b),Math.cos(b)/.68,Math.sin(a)*Math.sin(b)).normalize();const pore=mesh(new THREE.CircleGeometry((.08+hash(i)*.07)*scale,16),dark,specimenGroup);pore.position.set(x+Math.cos(a)*Math.sin(b)*1.31*scale,y+Math.cos(b)*1.31*.68*scale,z+Math.sin(a)*Math.sin(b)*1.31*scale);pore.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),normal);}
+  return{sample,grains,group:specimenGroup};
  }
  function layers(deform=()=>0,x0=-3,x1=3,count=6){return Array.from({length:count},(_,i)=>layer(x0,x1,.3+i*.42,.415,mats[i%6],deform));}
  function modelFor(s){
@@ -147,7 +150,13 @@ export function mountGeologyDevice({canvas,invalidate},type){
   }else if(type==='mineral-optics'){
    const sample=mineralSamples[s.sample],c=sample.color;const specimen=rockySample(['quartz','amethyst'].includes(s.sample)?'glass':'coarse',c,-.95,1.5,0,.9);
    const plate=box(2.25,.09,1.3,material('#eeeae0',{roughness:1}),1.5,.45,.35);const streak=material(sample.streak||sample.color||'#a45b42');
-   const stroke=box(.03,.012,.16,streak,.7,.503,.35);update=p=>{stroke.visible=s.test==='streak'&&!!sample.streak;stroke.scale.x=Math.max(.01,p*48);stroke.position.x=.7+p*.7;specimen.sample.position.y=1.5+(s.test==='light'?Math.sin(p*Math.PI)*.15:0);};
+   const stroke=box(.03,.012,.16,streak,.7,.503,.35);
+   specimen.group.updateMatrixWorld(true);const sampleBounds=new THREE.Box3().setFromObject(specimen.sample),plateTop=.495,contactY=plateTop-sampleBounds.min.y;
+   update=p=>{const f=geologyDeviceFrame(type,s,p).streak;
+    stroke.visible=s.test==='streak'&&f.trace;stroke.scale.x=Math.max(.01,f.travel*48);stroke.position.x=.7+f.travel*.7;
+    if(s.test==='streak')specimen.group.position.set((.7+1.4*f.travel+.95)*f.approach,contactY*f.approach+f.lift*.75,.35*f.approach);
+    else specimen.group.position.set(0,Math.sin(p*Math.PI)*.15,0);
+   };
   }else if(type==='igneous-texture'||type==='igneous-composition'||type==='bowen-series'){
    const style=type==='igneous-texture'?s.texture:'coarse',group=type==='igneous-composition'?igneousGroup(Number(s.silica)):null;
    if(type==='bowen-series'){
@@ -167,7 +176,11 @@ export function mountGeologyDevice({canvas,invalidate},type){
     for(const x of[-1.7,1.7]){rod([x,2.3,0],[x,.8,0],.018,metal);const pan=mesh(new THREE.CylinderGeometry(.55,.4,.08,32),metal);pan.position.set(x,.8,0);}rockySample('coarse','#acaa91',-1.7,1.15,0,.32);box(.7,.45,.7,water,1.7,1.1);tag('وزن عينة / وزن حجم مساوٍ من الماء',0,3.15,0,4.5);tag('نسبة بلا وحدة',0,.65,1.5,2.4);
    }else if(s.mode==='magnet'){
     const magnet=new THREE.Group();model.add(magnet);box(.35,1.35,.4,metal,-.85,2,0,magnet);box(.35,1.35,.4,metal,.85,2,0,magnet);box(2,.35,.4,metal,0,2.7,0,magnet);box(.35,.35,.4,material('#ad564a'),-.85,1.27,0,magnet);box(.35,.35,.4,material('#568d9c'),.85,1.27,0,magnet);const grains=[];for(let i=0;i<24;i++)grains.push(ball(.045,dark,-1.1+hash(i)*2.2,.45+hash(i+3)*.2,-.3+hash(i+7)*.6));update=p=>grains.forEach((m,i)=>{m.position.y=.45+hash(i+3)*.2+(s.magnetic?p*.62:0);});tag(s.magnetic?'انجذاب نوعي':'لا انجذاب ظاهر',0,3.35,0,3);
-   }else{rockySample('glass','#b4b7aa',0,1.2,0,1.05);const tool=rod([-.7,2.7,.1],[.1,1.9,.8],.07,metal),scratch=box(.8,.018,.02,dark,0,1.95,.72),result=scratchResult(s.tool,s.mineral);update=p=>{tool.position.x=-.6+p*1.2;scratch.visible=result.scratches&&p>0;scratch.scale.x=Math.max(.01,p);};tag(result.text,0,3.25,0,4);}
+   }else{const specimen=rockySample('glass','#b4b7aa',0,1.2,0,1.05),tool=rod([-.7,2.7,.1],[.1,1.9,.8],.07,metal),result=scratchResult(s.tool,s.mineral);
+    specimen.group.updateMatrixWorld(true);const raycaster=new THREE.Raycaster(),surface=q=>{const x=-.5+q*1.2,z=.8;raycaster.set(new THREE.Vector3(x,5,z),new THREE.Vector3(0,-1,0));return raycaster.intersectObject(specimen.sample)[0]?.point.clone()||new THREE.Vector3(x,1.9,z);},toolDelta=new THREE.Vector3(-.4,.4,-.35),marks=[];
+    for(let i=0;i<24;i++){const a=surface(i/24),b=surface((i+1)/24);a.y+=.008;b.y+=.008;const m=rod(a.toArray(),b.toArray(),.013,dark);m.visible=false;marks.push(m);}
+    update=p=>{const f=geologyDeviceFrame(type,s,p).contact,tip=surface(f.travel);tool.position.copy(tip).add(toolDelta);tool.position.y+=(1-f.approach+f.lift)*.7;marks.forEach((m,i)=>m.visible=f.trace&&i/24<f.travel);};tag(result.text,0,3.25,0,4);}
+
   }else if(type==='igneous-forms'){
    if(['laccolith','lopolith'].includes(s.form)){
     let previous=-1,transient=[];const bodies=new THREE.Group();model.add(bodies);
@@ -210,6 +223,6 @@ export function mountGeologyDevice({canvas,invalidate},type){
  return{render(state,p,time){
   if(!alive||lost||renderer.getContext().isContextLost())return false;
   const next=JSON.stringify(state);if(next!==key){clear();model.position.set(0,0,0);model.rotation.set(0,0,0);updater=modelFor(state);key=next;}
-  updater(clamp(p),time);fit();canvas.dataset.geologyType=type;canvas.dataset.phase=clamp(p).toFixed(5);const f=geologyDeviceFrame(type,state,p);if(f.motion)canvas.dataset.verticalThrow=f.motion.verticalThrow.toFixed(5);if(f.geometry)canvas.dataset.crystalSystem=state.system;renderer.render(scene,camera);return true;
+  updater(clamp(p),time);fit();canvas.dataset.geologyType=type;canvas.dataset.phase=clamp(p).toFixed(5);const f=geologyDeviceFrame(type,state,p),audioContact=f.streak?.audioContact||f.contact?.audioContact;if(audioContact)canvas.dataset.audioContact=audioContact;else delete canvas.dataset.audioContact;if(f.motion)canvas.dataset.verticalThrow=f.motion.verticalThrow.toFixed(5);if(f.geometry)canvas.dataset.crystalSystem=state.system;renderer.render(scene,camera);return true;
  },dispose(){if(!alive)return;alive=false;canvas.removeEventListener('webglcontextlost',contextLost);clear();roomGeometries.forEach(g=>g?.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());renderer.dispose();renderer=null;}};
 }

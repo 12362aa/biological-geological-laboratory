@@ -49,3 +49,13 @@ test('bio56: RNA drawings distinguish ribose from DNA deoxyribose',()=>{
  const {window,host}=parse('dna-pcr',{mode:'reverse'},.5);
  assert.equal(host.querySelectorAll('[data-ribose]').length,6);assert.ok(host.querySelectorAll('[data-deoxyribose]').length>0);window.happyDOM.abort();
 });
+
+
+test('bio56: reverse transcription finishes its first strand before a complete second strand appears',()=>{
+ const early=parse('dna-pcr',{mode:'reverse'},.75),late=parse('dna-pcr',{mode:'reverse'},.9);
+ assert.equal(early.host.querySelector('[data-reverse-growing-end]').dataset.built,'5');
+ assert.equal(early.host.querySelectorAll('[data-molecular-base]').length,11,'six RNA bases plus five first-strand DNA bases; no full second strand yet');
+ assert.equal(late.host.querySelector('[data-reverse-growing-end]').dataset.built,'6');
+ assert.equal(late.host.querySelectorAll('[data-molecular-base]').length,18,'six RNA plus two complete six-base DNA strands');
+ early.window.happyDOM.abort();late.window.happyDOM.abort();
+});

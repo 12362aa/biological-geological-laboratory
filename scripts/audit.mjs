@@ -1,6 +1,7 @@
 import {loadCurriculum} from '../src/data/curriculum.js';
 import {readFile,readdir} from 'node:fs/promises';
 import {renderStudyFigure} from '../src/study-figures.js';
+import {createHash} from 'node:crypto';
 const chapters=await loadCurriculum(),errors=[],ids=new Set(),questionIds=new Set();
 const text=(value,where)=>{if(typeof value!=='string'||!value.trim())errors.push(`${where}: missing text`);};
 function question(q,where){
@@ -34,4 +35,6 @@ for(const chapter of chapters){
 }
 for(const file of ['index.html','styles.css']){const source=await readFile(new URL('../'+file,import.meta.url),'utf8');if(/https?:\/\/[^\s"']+\.(?:js|css)/i.test(source))errors.push(`${file}: remote code dependency`);}
 async function scan(directory){for(const entry of await readdir(new URL('../'+directory+'/',import.meta.url),{withFileTypes:true})){const name=directory+'/'+entry.name;if(entry.isDirectory())await scan(name);else if(/\.(?:js|css|html)$/.test(name)){const source=await readFile(new URL('../'+name,import.meta.url),'utf8');if(/(?:\bTODO\b|\bPLACEHOLDER\b|جارٍ إعداد المحتوى)/.test(source))errors.push(`${name}: unfinished marker`);}}}await scan('src');
-console.log(JSON.stringify({chapters:chapters.length,lessons,training,review,paper,labTypes:new Set(labTypes).size,errors},null,2));if(errors.length)process.exitCode=1;
+const audioManifest=JSON.parse(await readFile(new URL('../src/audio/manifest.json',import.meta.url),'utf8'));
+for(const entry of audioManifest.files){const bytes=await readFile(new URL('../src/audio/'+entry.file,import.meta.url));if(bytes.length!==entry.bytes||createHash('sha256').update(bytes).digest('hex')!==entry.sha256)errors.push('Audio checksum mismatch: '+entry.file);if(!entry.source||entry.license!=='CC0-1.0')errors.push('Audio attribution missing: '+entry.file);}
+console.log(JSON.stringify({chapters:chapters.length,lessons,training,review,paper,labTypes:new Set(labTypes).size,audioAssets:audioManifest.files.length,errors},null,2));if(errors.length)process.exitCode=1;

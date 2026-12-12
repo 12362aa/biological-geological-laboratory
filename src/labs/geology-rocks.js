@@ -1,3 +1,4 @@
+import {mineralContactFrame} from './geology-contact.js';
 import {select,range,toggle} from './kit.js';
 import {scratchResult,mohs,bowen,bowenAt,igneousGroup,clasticClass,cycleEdges,cycleStep,intrusionSection,energyState} from '../science/chapter7.js';
 import {frame,label,path,rect,circle,line,arrow,strata,caption,rock,crystal,palette,sedimentGrain,mineralMosaic,fossilShell,fishRemains,fern,geologyNoise} from './geology-art.js';
@@ -20,10 +21,10 @@ export const rockScenes={
 function detailedHardnessDraw(s,p){
  let b='';
  if(s.mode==='scratch'){
-  const result=scratchResult(s.tool,s.mineral),tipX=340+150*p,tipY=254+34*p;
+  const result=scratchResult(s.tool,s.mineral),contact=mineralContactFrame('scratch',p,{marked:result.scratches}),tipX=340+150*contact.travel,tipY=254+34*contact.travel-(1-contact.approach+contact.lift)*58;
   b=rect(120,365,660,24,'#b9ae94','rx="8"')+rock(425,270,'#b7b5a4',1.15);
-  if(result.scratches)b+=path(`M340,254L${tipX},${tipY}`,'none','#665d4c',5,'data-scratch="true"')+path(`M340,252L${tipX},${tipY-2}`,'none','#f4edd7',2);
-  b+=`<g data-tool-tip="${tipX},${tipY}" transform="translate(${tipX} ${tipY}) rotate(28)">`+path('M-9,-127H9V-22L0,0L-9,-22Z','#a08b6e','#5f685e',2)+rect(-9,-123,18,19,'#697f79')+path('M-9,-22L0,0L9,-22Z','#ccd3c3','#718079',1.5)+path('M-5,-98V-29','none','#d2bea0',2)+'</g>';
+  if(contact.trace)b+=path(`M340,254L${340+150*contact.travel},${254+34*contact.travel}`,'none','#665d4c',5,'data-scratch="true"')+path(`M340,252L${340+150*contact.travel},${252+34*contact.travel}`,'none','#f4edd7',2);
+  b+=`<g ${contact.audioContact?`data-audio-contact="${contact.audioContact}"`:''} data-tool-tip="${tipX},${tipY}" transform="translate(${tipX} ${tipY}) rotate(28)">`+path('M-9,-127H9V-22L0,0L-9,-22Z','#a08b6e','#5f685e',2)+rect(-9,-123,18,19,'#697f79')+path('M-9,-22L0,0L9,-22Z','#ccd3c3','#718079',1.5)+path('M-5,-98V-29','none','#d2bea0',2)+'</g>';
   b+=label(220,135,'قلم: '+mohs[s.tool-1][1],18)+label(680,330,'عينة: '+mohs[s.mineral-1][1],17)+line(265,143,tipX-22,tipY-78,'#7e8c7b',1);
   for(let i=1;i<=10;i++)b+=rect(185+(i-1)*54,394,43,25,i===s.tool?'#d5aa66':i===s.mineral?'#a9c0aa':'#e0d8c5','rx="4"')+label(206+(i-1)*54,413,i,14);
   b+=caption(result.text,450);

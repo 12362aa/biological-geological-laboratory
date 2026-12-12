@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "file": "stone-scrape.mp3",
+      "title": "Stone Scrape",
+      "author": "alegemaate",
+      "source": "https://freesound.org/people/alegemaate/sounds/667284/",
+      "preview": "https://cdn.freesound.org/previews/667/667284_2531187-hq.mp3",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "bytes": 10701,
+      "sha256": "6a0af999c6cd6be4f5183fd5b038e1018cdae7e6f7a114559b5af8d62fd09603",
+      "durationSeconds": 1.231927,
+      "preparation": "mono 22050Hz MP3 64kbps, gain -5dB, fade in15ms, fade out70ms from1.13s, playbackRate1",
+      "represents": "Recorded stone wall scraping; approximation of geological tool contact, not the depicted specimen."
+    }
+  ]
+}

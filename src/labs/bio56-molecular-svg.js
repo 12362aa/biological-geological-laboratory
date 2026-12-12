@@ -373,8 +373,8 @@ function drawPCR(s,p){
   d+=arr(450,195,450,247)+enzyme(450,235,'نسخ عكسي','poly',.62);
   // On the antiparallel product (3′ left, 5′ right), 5′→3′ synthesis advances right to left.
   if(built)d+=`<g data-reverse-growing-end="3prime-left" data-built="${built}">`+molecularStrand(dna.slice(start),240+start*77,340,77,{prime:'3′',end:'5′',color:c.fresh,backboneOffset:29})+arr(605,302,Math.max(240,240+start*77),302,c.fresh)+'</g>';
-  if(p>.72)d+=molecularStrand(complementDNA(dna),240,398,77,{color:c.old,backboneOffset:25});
-  return shell(d+txt(450,472,p>.72?'يستكمل بوليمريز DNA الشريط المقابل لتكوين مزدوج':'الناتج الأول DNA؛ لا ترجمة إلى بروتين في هذه الخطوة',17),'نسخ عكسي ثم استكمال مزدوج DNA بقالب RNA واتجاهات متعاكسة');
+  if(built===dna.length)d+=`<g data-reverse-second-strand="true">`+molecularStrand(complementDNA(dna),240,398,77,{color:c.old,backboneOffset:25})+'</g>';
+  return shell(d+txt(450,472,built===dna.length?'يستكمل بوليمريز DNA الشريط المقابل لتكوين مزدوج':'الناتج الأول DNA؛ لا ترجمة إلى بروتين في هذه الخطوة',17),'نسخ عكسي ثم استكمال مزدوج DNA بقالب RNA واتجاهات متعاكسة');
  }
  const k=step(p,3),count=s.complete?pcrCopies(1,s.cycles):1;let d=txt(450,53,'PCR: فصل ثم ارتباط بوادئ ثم بناء نسخ',20);
  d+=path('M80,217L148,134H533L603,217V399H80Z','#65838a',4,'#bacdc9')+path('M80,217H603M148,134V181H534V134','#779a96',3)+`<rect x="115" y="258" width="192" height="99" rx="12" fill="#2f6470"/>`+label(211,298,'PCR',27,'middle','style="fill:#edf4da"')+label(211,331,s.complete?['فصل','بوادئ','استطالة'][k]:'مكون ناقص',17,'middle','style="fill:#edf4da"');
