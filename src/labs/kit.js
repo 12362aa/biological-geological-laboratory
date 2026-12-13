@@ -52,7 +52,9 @@ export function createNotebook(host,key){
   destroy(){abort.abort();}
  };
 }
+export const cinemaProbe=Symbol();
 export function mountScene(host,lesson,{initial,controls,act,draw,readings,note='',duration=12000,repeat=true,autoplay=true,mountDevice=null}){
+ if(host===cinemaProbe)return {initial,draw,readings,controls,duration,act};
  const abort=new AbortController(),motion=matchMedia('(prefers-reduced-motion: reduce)');
  let state=initial(),position=motion.matches?duration:0,time=0,paused=motion.matches||!autoplay,repeating=repeat,alive=true,raf=0,last=0,lastRender=0;
  host.dataset.notebookScope="";
