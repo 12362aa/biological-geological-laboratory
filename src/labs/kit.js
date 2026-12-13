@@ -25,13 +25,38 @@ export function createNotebook(host,key){
  let rows=loadSaved(storageKey,[]);if(!Array.isArray(rows))rows=[];
  rows=rows.filter(row=>row&&typeof row.title==='string'&&row.values&&typeof row.values==='object').slice(-30);
  function render(){const keys=[...new Set(rows.flatMap(row=>Object.keys(row.values)))];host.innerHTML=`<div class="section-caption"><div><span class="eyebrow">ملاحظاتك من المشهد</span><h3>دفتر الاستكشاف</h3></div><button type="button" class="quiet-button" data-clear-notebook ${rows.length?'':'disabled'}>تفريغ الدفتر</button></div>${rows.length?`<div class="table-scroll" tabindex="0" role="region" aria-label="الحالات المسجلة"><table><caption>${rows.length} حالة للمقارنة</caption><thead><tr><th scope="col">الحالة</th>${keys.map(k=>`<th scope="col">${rich(k)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr><th scope="row">${esc(row.title)}</th>${keys.map(k=>`<td>${rich(row.values[k]??'—')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<p class="empty-note">غيّر عاملًا وسجّل المشاهدة، ثم قارِنها بالحالة التالية. تُحفظ الملاحظات على هذا المتصفح.</p>'}`;}
- host.addEventListener('click',event=>{if(event.target.closest('[data-clear-notebook]')){rows=[];saveLocal(storageKey,rows);render();}},{signal:abort.signal});render();
- return {record(title,values){rows.push({title:String(title),values:Object.fromEntries(Object.entries(values).map(([k,v])=>[k,String(v)]))});rows=rows.slice(-30);saveLocal(storageKey,rows);render();},destroy(){abort.abort();}};
+ function commit(next,action){
+  const saved=saveLocal(storageKey,next);
+  // Keep a failed write available in memory. A failed clear must not hide saved rows.
+  if(saved||action==='record')rows=next;
+  render();
+  const status=host.closest('[data-notebook-scope]')?.querySelector('[data-notebook-status]');
+  const message=saved
+   ?(action==='record'?'حُفظت المشاهدة في الدفتر على هذا الجهاز.':'أُفرغ الدفتر.')
+   :(action==='record'?'تعذّر الحفظ على هذا الجهاز. المشاهدة موجودة مؤقتًا حتى تغادر الدرس.':'تعذّر تفريغ الدفتر. ما زالت ملاحظاتك موجودة.');
+  if(status)status.textContent=message;
+  if(!saved&&(!status||action==='clear')){
+   const warning=host.ownerDocument.createElement('p');
+   warning.setAttribute('role','alert');warning.textContent=message;host.prepend(warning);
+  }
+  if(saved)host.dispatchEvent(new host.ownerDocument.defaultView.CustomEvent('notebook-saved',{bubbles:true,detail:{action}}));
+ }
+ host.addEventListener('click',event=>{
+  if(rows.length&&event.target.closest('[data-clear-notebook]'))commit([],'clear');
+ },{signal:abort.signal});render();
+ return {
+  record(title,values){
+   const row={title:String(title),values:Object.fromEntries(Object.entries(values).map(([k,v])=>[k,String(v)]))};
+   commit([...rows,row].slice(-30),'record');
+  },
+  destroy(){abort.abort();}
+ };
 }
 export function mountScene(host,lesson,{initial,controls,act,draw,readings,note='',duration=12000,repeat=true,autoplay=true,mountDevice=null}){
  const abort=new AbortController(),motion=matchMedia('(prefers-reduced-motion: reduce)');
  let state=initial(),position=motion.matches?duration:0,time=0,paused=motion.matches||!autoplay,repeating=repeat,alive=true,raf=0,last=0,lastRender=0;
- host.innerHTML=`<div class="lab-toolbar"><button type="button" class="play-button" data-action="play"></button><button type="button" class="quiet-button" data-action="step">خطوة واحدة</button><button type="button" class="quiet-button" data-action="reset">إعادة الضبط</button><button type="button" class="quiet-button" data-action="record">سجّل المشاهدة</button><label class="check-control"><input type="checkbox" data-action="repeat" ${repeating?'checked':''}>تكرار العرض</label></div><div class="lab-controls">${controls(state)}</div><p class="motion-hint">عرض توضيحي قابل للتكرار؛ لا يمثل زمنًا أو قياسًا حقيقيًا. داخل المشهد: مسافة للتشغيل، سهم يمين لخطوة، وR للإعادة.</p><div class="lab-viewport" tabindex="0" role="region" aria-label="مشهد ${esc(lesson.lab.title)}"><div class="lab-scene"></div></div><div class="lab-readings"></div><p class="lab-note">${rich(note)}</p><div class="notebook-host"></div>`;
+ host.dataset.notebookScope="";
+ host.innerHTML=`<div class="lab-toolbar"><button type="button" class="play-button" data-action="play"></button><button type="button" class="quiet-button" data-action="step">خطوة واحدة</button><button type="button" class="quiet-button" data-action="reset">إعادة الضبط</button><button type="button" class="quiet-button" data-action="record">سجّل المشاهدة</button><label class="check-control"><input type="checkbox" data-action="repeat" ${repeating?'checked':''}>تكرار العرض</label></div><div role="status" data-notebook-status></div><div class="lab-controls">${controls(state)}</div><p class="motion-hint">عرض توضيحي قابل للتكرار؛ لا يمثل زمنًا أو قياسًا حقيقيًا. داخل المشهد: مسافة للتشغيل، سهم يمين لخطوة، وR للإعادة.</p><div class="lab-viewport" tabindex="0" role="region" aria-label="مشهد ${esc(lesson.lab.title)}"><div class="lab-scene"></div></div><div class="lab-readings"></div><p class="lab-note">${rich(note)}</p><div class="notebook-host"></div>`;
  const viewport=host.querySelector('.lab-viewport'),scene=host.querySelector('.lab-scene'),outputs=host.querySelector('.lab-readings'),controlsHost=host.querySelector('.lab-controls'),play=host.querySelector('[data-action=play]');
  const notebook=createNotebook(host.querySelector('.notebook-host'),lesson.id);
  let device=null,deviceLost=false,diagramOpen=false,invalidationQueued=false,lastScene='',lastReadings='';

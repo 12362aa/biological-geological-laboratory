@@ -38,9 +38,9 @@ const contactRequested=calls=>calls.filter(([type,state])=>type==='play'||type==
 
 test('سياسة كل الدروس86 صامتة باستثناء تلامس أدوات المخدش والصلادة',()=>{
  assert.equal(lessons.length,86);
- const w=new Window(),host=w.document.createElement('div');host.innerHTML='<button data-action="play" aria-pressed="true"></button><g data-audio-contact="scratch"></g>';
+ const w=new Window(),host=w.document.createElement('div');host.innerHTML='<button data-action="play" aria-pressed="true"></button><g data-audio-contact="streak"></g><g data-audio-contact="scratch"></g>';
  const contacts=[];
- for(const lesson of lessons){const profile=getLabAudioProfile(lesson);assert.equal(profile.id,lesson.id);const state=readLabAudioState(host,profile);if(profile.policy==='geological-contact'){contacts.push(lesson.id);assert.equal(state?.kind,'stone-scrape');}else{assert.equal(profile.policy,'silent');assert.equal(state,null,lesson.id);}}
+ for(const lesson of lessons){const profile=getLabAudioProfile(lesson);assert.equal(profile.id,lesson.id);const state=readLabAudioState(host,profile);if(profile.policy==='geological-contact'){contacts.push(lesson.id);assert.deepEqual(state,lesson.id==='7-10'?{kind:'stone-scrape',contact:'streak'}:{kind:'mineral-scratch',contact:'scratch'});}else{assert.equal(profile.policy,'silent');assert.equal(state,null,lesson.id);}}
  assert.deepEqual(contacts,['7-10','7-11']);assert.equal(getLabAudioProfile('unknown').policy,'silent');w.happyDOM.abort();
  const source=readFileSync(new URL('../src/lab-audio.js',import.meta.url),'utf8');assert.doesNotMatch(source,/createOscillator|createBuffer\(|Math\.random/);
 });
@@ -144,7 +144,7 @@ test('أزرار العرض والتسجيل والاختيارات لا تنت�
 });
 
 test('كل المشاهد المجهرية والهرمونية والتغيرات الأرضية تبقى صامتة بعد تفعيل الصوت',async()=>{
- for(const lesson of lessons.filter(l=>!['7-10','7-11'].includes(l.id))){const fixture=mountFixture(lesson.id);try{fixture.toggle();await flush();fixture.tick();assert.equal(contactRequested(fixture.calls),0,lesson.id);assert.match(fixture.host.querySelector('[data-lab-audio-status]').textContent,/هادئ/);}finally{fixture.destroy();}}
+ for(const lesson of lessons.filter(l=>!['7-10','7-11'].includes(l.id))){const fixture=mountFixture(lesson.id);try{assert.equal(fixture.host.querySelector('[data-lab-audio-toggle]'),null);fixture.host.querySelector('[data-notebook-audio-toggle]').click();await flush();fixture.tick();assert.equal(contactRequested(fixture.calls),0,lesson.id);assert.match(fixture.host.querySelector('[data-lab-audio-status]').textContent,/هادئ/);}finally{fixture.destroy();}}
 });
 
 test('الإخفاء وpagehide والكتم تقطع التلامس، والعودة تحترم رغبة الطالب',async()=>{
@@ -167,4 +167,61 @@ test('التحميل المشترك يتحقق منHTTP وفك الترميز و
  try{globalThis.fetch=async()=>{downloads++;return{ok:true,async arrayBuffer(){return new Uint8Array([1,2,3]).buffer;}};};const url=LAB_AUDIO_RECORDINGS['stone-scrape']+'?test='+Date.now();const [a,b]=await Promise.all([loadLabAudioRecording(url,context),loadLabAudioRecording(url,context)]);assert.equal(a,b);assert.equal(downloads,1);assert.equal(decodes,1);
   globalThis.fetch=async()=>({ok:false});await assert.rejects(loadLabAudioRecording(url+'bad',context),/unavailable/);
  }finally{globalThis.fetch=oldFetch;}
+});
+
+test('لكل اختبار تسجيله وحده ولا تُسمع أداة من درس آخر',async()=>{
+ const f=mountFixture('7-11');
+ try{
+  f.toggle();await flush();f.tick();assert.equal(contactRequested(f.calls),0);
+  f.contact().setAttribute('data-audio-contact','scratch');f.tick();f.tick();
+  assert.deepEqual(f.calls.filter(([type])=>type==='play'),[['play',{kind:'mineral-scratch'}]]);
+ }finally{f.destroy();}
+});
+
+test('تفعيل مسار واحد لا يحمّل أصلًا من الآخر، وإيقافه لا يقطع المسار الآخر',async()=>{
+ const f=fakeAudio(),downloads=[];
+ const engine=createLabAudioEngine({contextFactory:()=>f.context,recordingLoader:async url=>{downloads.push(url.split('/').pop());return recording();}});
+ await engine.setEnabled(true,['mineral-scratch']);await flush();
+ assert.deepEqual(downloads,['mineral-scratch.mp3']);
+ engine.play({kind:'mineral-scratch'});
+ await engine.setEnabled(true,['mineral-scratch','pencil-1']);await flush();
+ assert.deepEqual(downloads,['mineral-scratch.mp3','pencil-1.mp3']);
+ engine.play({kind:'pencil-1'});assert.equal(engine.activeSources,2);
+ engine.stopKinds(['mineral-scratch']);assert.equal(engine.activeSources,1);
+ assert.equal(f.sources[0].disconnected,true);assert.ok(!f.sources[1].disconnected);
+ engine.dispose();
+});
+
+test('كتم الدفتر أثناء انتظار الملف يلغي الصوت المؤجل مع استمرار الأداة',async()=>{
+ const f=fakeAudio(),pending=deferred();
+ const engine=createLabAudioEngine({contextFactory:()=>f.context,recordingLoader:url=>url.endsWith('pencil-2.mp3')?pending.promise:recording()});
+ await engine.setEnabled(true,['stone-scrape','pencil-2']);await flush();
+ engine.play({kind:'stone-scrape'});engine.play({kind:'pencil-2'});
+ engine.stopKinds(['pencil-2']);pending.resolve({duration:.7});await flush();
+ assert.equal(f.sources.length,1);assert.equal(engine.activeSources,1);engine.dispose();
+});
+
+test('الدفتر مستقل عن الحجر ويتناوب القلم بعد الحفظ ويصمت مع الإخفاء والكتم',async()=>{
+ const f=mountFixture('7-10');
+ try{
+  const book=f.doc.createElement('div');book.className='notebook-host';f.host.append(book);
+  const save=action=>book.dispatchEvent(new f.w.CustomEvent('notebook-saved',{detail:{action},bubbles:true}));
+  const plays=()=>f.calls.filter(([type])=>type==='play').map(([,state])=>state.kind);
+  f.toggle();await flush();save('record');assert.deepEqual(plays(),['stone-scrape']);
+  const button=f.host.querySelector('[data-notebook-audio-toggle]');button.click();await flush();
+  for(const action of ['record','record','record','record','clear','bogus'])save(action);
+  assert.deepEqual(plays(),['stone-scrape','pencil-1','pencil-2','pencil-3','pencil-1','page-turn']);
+  f.hide(true);save('record');await flush();assert.equal(plays().length,6);
+  f.hide(false);await flush();button.click();await flush();save('record');
+  assert.equal(plays().at(-1),'stone-scrape');assert.equal(f.engine.enabled,true);
+ }finally{f.destroy();}
+});
+
+test('ملفات الصوت الستة محلية ومختلفة ومربوطة ببيان الرخص',()=>{
+ const manifest=JSON.parse(readFileSync(new URL('../src/audio/manifest.json',import.meta.url),'utf8'));
+ const expected=Object.values(LAB_AUDIO_RECORDINGS).map(url=>url.split('/').pop()).sort();
+ assert.equal(expected.length,6);
+ assert.deepEqual(manifest.files.map(f=>f.file).sort(),expected);
+ assert.equal(new Set(manifest.files.map(f=>f.sha256)).size,6);
+ for(const file of manifest.files){assert.equal(file.license,'CC0-1.0');assert.ok(file.durationSeconds>0);}
 });

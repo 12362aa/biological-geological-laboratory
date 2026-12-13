@@ -34,3 +34,24 @@ test('فشل إنشاء الجهاز أو رسمه يحفظ التجربة ال�
  }
 });
 test('SVG labels isolate numerical strand directions and Greek crystal relations inside Arabic',()=>{const strand=label(450,100,'البناء دائمًا 5′→3′ داخل الخلية');assert.match(strand,/<tspan direction="ltr" unicode-bidi="embed">5′→3′<\/tspan>/);const crystal=label(450,100,'الزوايا α = β = γ = 90° في المكعبي');assert.match(crystal,/<tspan direction="ltr" unicode-bidi="embed">α = β = γ = 90°<\/tspan>/);assert.match(label(10,10,'تركيز <img> 12%'),/&lt;/);});
+
+test('دفتر الاستكشاف يصدر إشارة واحدة بعد نجاح الحفظ أو التفريغ فقط',()=>{
+ const f=fixture(),events=[];
+ try{
+  f.host.addEventListener('notebook-saved',event=>events.push(event.detail.action));
+  const record=()=>f.host.querySelector('[data-action=record]').click();
+  const clear=()=>f.host.querySelector('[data-clear-notebook]').click();
+  clear();assert.deepEqual(events,[]);
+  record();assert.deepEqual(events,['record']);
+  const savedStore=globalThis.localStorage;
+  try{
+   globalThis.localStorage={setItem(){throw new Error('storage unavailable');}};
+   record();assert.match(f.host.querySelector('[data-notebook-status]').textContent,/مؤقتًا/);
+   clear();assert.equal(f.host.querySelectorAll('tbody tr').length,2);
+   assert.match(f.host.querySelector('[role=alert]').textContent,/تعذّر تفريغ/);
+   assert.deepEqual(events,['record']);
+  }finally{globalThis.localStorage=savedStore;}
+  clear();clear();assert.deepEqual(events,['record','clear']);
+  assert.equal(f.host.querySelectorAll('tbody tr').length,0);
+ }finally{f.stop();}
+});

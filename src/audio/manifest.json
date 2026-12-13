@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "files": [
     {
       "file": "stone-scrape.mp3",
@@ -13,7 +13,77 @@
       "sha256": "6a0af999c6cd6be4f5183fd5b038e1018cdae7e6f7a114559b5af8d62fd09603",
       "durationSeconds": 1.231927,
       "preparation": "mono 22050Hz MP3 64kbps, gain -5dB, fade in15ms, fade out70ms from1.13s, playbackRate1",
-      "represents": "Recorded stone wall scraping; approximation of geological tool contact, not the depicted specimen."
+      "represents": "Recorded stone wall scraping; proxy for dragging a specimen across a streak plate."
+    },
+    {
+      "file": "mineral-scratch.mp3",
+      "title": "Stones",
+      "author": "lepolainyann",
+      "source": "https://freesound.org/people/lepolainyann/sounds/149083/",
+      "preview": "https://cdn.freesound.org/previews/149/149083_2232619-hq.mp3",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "bytes": 7357,
+      "sha256": "a20165fc2b55149678448e015fd4c3c81da2c0d3fd24aeb8d5a3245557aa54e4",
+      "durationSeconds": 0.811927,
+      "preparation": "HQ preview 177.99–178.8s, highpass 80Hz, 15dB, fades 5ms/20ms, mono 22050Hz MP3 64kbps, playbackRate 1",
+      "represents": "Stone contact excerpt; proxy for dragging a hardness point on a specimen, independent of the result."
+    },
+    {
+      "file": "pencil-1.mp3",
+      "title": "writing_pencil_2.aif",
+      "author": "rui_aires",
+      "source": "https://freesound.org/people/rui_aires/sounds/365891/",
+      "preview": "https://cdn.freesound.org/previews/365/365891_1099234-hq.mp3",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "bytes": 6521,
+      "sha256": "fba8918677d5f70718d0665fa8c8a4f6900b5d372b692aa892a231ccafac89ae",
+      "durationSeconds": 0.730023,
+      "preparation": "HQ preview 5.11–5.84s, highpass 80Hz, 14dB, fades 5ms/20ms, mono 22050Hz MP3 64kbps, playbackRate 1",
+      "represents": "Real pencil on paper; optional notebook save cue."
+    },
+    {
+      "file": "pencil-2.mp3",
+      "title": "writing_pencil_2.aif",
+      "author": "rui_aires",
+      "source": "https://freesound.org/people/rui_aires/sounds/365891/",
+      "preview": "https://cdn.freesound.org/previews/365/365891_1099234-hq.mp3",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "bytes": 6103,
+      "sha256": "48e0b7266a46752951cab9513ef273e167418b86813691caa749f9b86a347062",
+      "durationSeconds": 0.66,
+      "preparation": "HQ preview 4.22–4.88s, highpass 80Hz, 14dB, fades 5ms/20ms, mono 22050Hz MP3 64kbps, playbackRate 1",
+      "represents": "Real pencil on paper; optional notebook save cue."
+    },
+    {
+      "file": "pencil-3.mp3",
+      "title": "writing_pencil_2.aif",
+      "author": "rui_aires",
+      "source": "https://freesound.org/people/rui_aires/sounds/365891/",
+      "preview": "https://cdn.freesound.org/previews/365/365891_1099234-hq.mp3",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "bytes": 5685,
+      "sha256": "69f284e48dc341f7179e703d3f763ff54d1171846073a3e566097810e7d9b05f",
+      "durationSeconds": 0.610023,
+      "preparation": "HQ preview 9.15–9.76s, highpass 80Hz, 14dB, fades 5ms/20ms, mono 22050Hz MP3 64kbps, playbackRate 1",
+      "represents": "Real pencil on paper; optional notebook save cue."
+    },
+    {
+      "file": "page-turn.mp3",
+      "title": "Quiet Page Turn - 8",
+      "author": "SpaceJoe",
+      "source": "https://freesound.org/people/SpaceJoe/sounds/484968/",
+      "preview": "https://cdn.freesound.org/previews/484/484968_6150892-hq.mp3",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "bytes": 4640,
+      "sha256": "faabaa5ef868864e765bf32e8155a1c1948a0ff79d93845ef7ed5f7b8181e9da",
+      "durationSeconds": 0.476009,
+      "preparation": "HQ preview 0–0.476s, highpass 80Hz, -4dB, fades 5ms/20ms, mono 22050Hz MP3 64kbps, playbackRate 1",
+      "represents": "Page turn; optional cue for clearing a non-empty notebook."
     }
   ]
 }
