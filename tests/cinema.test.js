@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {loadCurriculum} from '../src/data/curriculum.js';
 import {story} from '../src/cinema/story.js';
+import {artist} from '../src/cinema/frame.js';
 import {meta} from '../src/cinema/catalog.js';
 import {cuts,filmSegments} from '../src/cinema/bio-cuts-34.js';
 import original from '../src/cinema/first-half.js';
@@ -84,34 +85,124 @@ test('لكل مرحلة في رسوم المناعة تعليق مطابق، م�
   assert.match(cellular.find(s=>s.cut.from===2/3).a,/بيرفورين/);
 });
 
-test('كل مشهد جديد يرسم لوحة سليمة، وتتغيّر الرسوم في كل درس',()=>{
+// Exercise the same artist as the player, without a DOM. Record coordinates
+// at subpixel precision, excluding typography, colours and the projector.
+// Pixel coverage and clipping are checked separately in the browser.
+function filmCanvas(t){
+  class Path {
+    hash=2166136261;
+    append(n){this.hash=Math.imul(this.hash^n,16777619)}
+    constructor(d){
+      if(d===undefined)return;
+      assert.equal(typeof d,'string');
+      assert.doesNotMatch(d,/NaN|Infinity|undefined|null/);
+      for(let i=0;i<d.length;i++)this.append(d.charCodeAt(i));
+    }
+  }
+  function finite(...values){
+    if(!values.every(Number.isFinite))assert.fail('Invalid coordinates '+values.join(','));
+  }
+  const commands={moveTo:2,lineTo:2,bezierCurveTo:6,ellipse:7,arc:5,roundRect:5,translate:2,scale:2,rotate:1,closePath:0};
+  for(const [i,name] of Object.keys(commands).entries()){
+    Path.prototype[name]=function(...args){
+      if(args.length!==commands[name])assert.fail(name+' '+args);
+      finite(...args);
+      if(name==='ellipse'||name==='arc')assert.ok(args[2]>=0&&(name==='arc'||args[3]>=0));
+      if(name==='roundRect')assert.ok(args[4]>=0);
+      this.append(i);
+      for(const n of args)this.append(Math.round(n*1000));
+    };
+  }
+  const gradient={addColorStop(p,color){
+    assert.ok(p>=0&&p<=1&&typeof color==='string');
+    assert.doesNotMatch(color,/NaN|Infinity|undefined/);
+  }};
+  class Context extends Path {
+    stack=[]; globalAlpha=1; marks=0;
+    save(){this.stack.push(this.globalAlpha)}
+    restore(){assert.ok(this.stack.length);this.globalAlpha=this.stack.pop()}
+    beginPath(){}
+    fill(path){
+      if(path!==undefined){assert.ok(path instanceof Path);this.append(path.hash)}
+      assert.ok(this.globalAlpha>=0&&this.globalAlpha<=1);
+      if(this.globalAlpha>0)this.marks++;
+    }
+    stroke(path){this.fill(path)}
+    fillRect(x,y,w,h){this.roundRect(x,y,w,h,0);this.fill()}
+    clip(path){if(path!==undefined)assert.ok(path instanceof Path)}
+    createLinearGradient(x,y,a,b){finite(x,y,a,b);return gradient}
+    createRadialGradient(x,y,r,a,b,s){finite(x,y,r,a,b,s);assert.ok(r>=0&&s>=0);return gradient}
+    createPattern(){return {}}
+    createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)}}
+    putImageData(image,x,y){finite(x,y);assert.ok(image.data.length)}
+    measureText(v){return {width:String(v).length*14}}
+    fillText(v,x,y,w){finite(x,y,w);assert.doesNotMatch(String(v),/NaN|Infinity|undefined/)}
+    strokeText(...args){this.fillText(...args)}
+  }
+  // Earth uses an offscreen canvas just once for the mineral grain pattern.
+  class Tile {getContext(){return new Context()}}
+  for(const [key,value] of Object.entries({Path2D:Path,OffscreenCanvas:Tile})){
+    const before=Object.getOwnPropertyDescriptor(globalThis,key);
+    t.after(()=>{if(before)Object.defineProperty(globalThis,key,before);else delete globalThis[key]});
+    globalThis[key]=value;
+  }
+  return (paint,s,p)=>{
+    const g=new Context();
+    try{
+      paint(g,s,p);
+      assert.equal(g.stack.length,0,'unbalanced save/restore');
+      assert.ok(g.marks>0,'empty drawing');
+      return g.hash;
+    }catch(e){
+      e.message=s.lesson+' #'+s.j+' @'+p+' '+e.message;
+      throw e;
+    }
+  };
+}
+
+test('كل مشهد جديد يرسم حركة مستقلة عن المعمل وتثبت إحداثياته عند العودة إليه',async t=>{
+  const draw=filmCanvas(t);
+  const modules=['organ','organ','human','immunity','molecules','molecules','earth'];
+  for(const name of ['frame.js',...new Set([...modules,'ink'].map(m=>'living/'+m+'.js'))]){
+    assert.doesNotMatch(asset(name).toString('utf8'),/\/labs\/|\/simulations\/|\.svg\b|\.webp\b/,name);
+  }
   for(const film of films){
-    const first=new Map(),changed=new Set();
+    const {paint}=await artist(film.id);
+    const expected=await import('../src/cinema/living/'+modules[film.id-1]+'.js');
+    assert.equal(paint,expected.paint);
     for(const s of film.scenes){
       if(s.legacy)continue;
       const {from,to}=s.cut;
-      assert.ok([from,to].every(v=>v>=0&&v<=1),s.lesson);
-      for(const p of s.quiz?[.64]:[0,.5,1]){
-        const svg=film.draw(s,p);
-        assert.ok(svg.startsWith('<svg')&&svg.endsWith('</svg>'),s.lesson);
-        assert.doesNotMatch(svg,/NaN|Infinity|undefined/,s.lesson);
-        if(s.quiz||changed.has(s.lesson))continue;
-        // Anatomy plates may alternate details between cuts. Ignore changes of labels alone.
-        const geometry=svg.replace(/<text\b[^]*?<\/text>|<title\b[^]*?<\/title>|aria-label="[^"]*"/g,'');
-        if(!first.has(s.lesson))first.set(s.lesson,geometry);
-        if(first.get(s.lesson)!==geometry)changed.add(s.lesson);
-      }
+      // A relaxing muscle or a reopening leaf traverses the interval backwards.
+      assert.ok([from,to].every(v=>Number.isFinite(v)&&v>=0&&v<=1),s.lesson);
+      const samples=[0,.17,.37,.56,.81,1].map(p=>draw(paint,s,p));
+      const key=s.lesson+' #'+s.j;
+      assert.ok(new Set(samples).size>=3,'static drawing '+key);
+      assert.equal(draw(paint,s,.37),samples[2],'seek '+key);
     }
-    for(const id of first.keys())assert.ok(changed.has(id),id);
   }
 });
 
 test('مؤثر منفصل لكل حركة مختارة، مع فصل التسجيل الطبيعي عن التمثيل التعليمي',()=>{
-  assert.equal(soundEvents.filter(c=>c.kind==='real').length,8);
-  assert.equal(soundEvents.filter(c=>c.kind==='model').length,8);
+  assert.ok(soundEvents.filter(c=>c.kind==='real').length>=18);
+  assert.ok(soundEvents.filter(c=>c.kind==='model').length>=220);
+  for(const f of films){
+    const lessons=new Set(f.scenes.filter(s=>!s.legacy).map(s=>s.lesson));
+    let end=0;
+    for(const s of f.scenes)for(const c of cues(s)){
+      assert.ok(!s.quiz&&!s.legacy);
+      assert.ok(s.start+c.at>=end+.11,c.src);
+      assert.ok(c.peak>=0&&c.peak<c.duration&&c.duration>.08);
+      assert.ok(Math.abs(c.at+c.peak-s.d*c.phase)<1e-6);
+      assert.ok(c.at+c.duration<s.d);
+      end=s.start+c.at+c.duration;
+      lessons.delete(s.lesson);
+    }
+    assert.deepEqual([...lessons],[]);
+  }
   const digests=new Set();
   for(const {src,at,scene,title} of soundEvents){
-    assert.ok(!scene.quiz&&!scene.legacy&&!scene.continuation);
+    assert.ok(!scene.quiz&&!scene.legacy);
     assert.ok(at>=0&&at<scene.d&&title);
     assert.match(src,/^\.\/sfx\/[a-z-]+\.mp3$/);
     const bytes=asset(src);

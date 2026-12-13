@@ -1,4 +1,3 @@
-import {cinemaProbe} from '../labs/kit.js';
 const tidy=v=>String(v??'').replace(/([،؛:؟])(?=[^\s،])/g,'$1 ').replace(/([\u0621-\u064a])(?=\d)/g,'$1 ').replace(/(\d)(?=[\u0621-\u064a])/g,'$1 ').replace(/\s+/g,' ').trim();
 function split(text,minimum=1){
  const s=tidy(text),count=Math.min(Math.max(minimum,Math.ceil(s.length/145)),Math.max(1,s.split(' ').length));
@@ -15,17 +14,17 @@ function split(text,minimum=1){
 }
 const palettes=[null,['#102e38','#97ddbe','#f4ac80'],['#29253a','#ffc982','#e6adc9'],['#202038','#f5b0aa','#8ce6d6'],['#082b38','#84e4dc','#f6bc7c'],['#0e2442','#91cffa','#c4b9ff'],['#261e46','#c2bbff','#84e4d1'],['#282a2e','#f1c188','#b6dad2']];
 export async function story(chapter,{human=false}={}){
- const {id,lessons}=chapter,dna=id===5||id===6,art=await (dna?import('./bio-cuts-56.js'):id===3||id===4?import('./bio-cuts-34.js'):import('./bio-cuts-127.js')), {mountLab}=await import('../labs/chapter'+id+'.js');
- let scenes=[],duration=0;const lab=new Map();
+ const {id,lessons}=chapter,dna=id===5||id===6,art=await (dna?import('./bio-cuts-56.js'):id===3||id===4?import('./bio-cuts-34.js'):import('./bio-cuts-127.js'));
+ let scenes=[],duration=0;
  function add(s){scenes.push({...s,start:duration,j:scenes.length});duration+=s.d}
  if(id===3&&!human)for(const s of (await import('./first-half.js')).default)add({...s});
  for(const l of lessons){
   if(id===3&&Number(l.id.split('-')[1])<=11)continue;
-  const rows=art.cuts(l),cfg=mountLab(cinemaProbe,l);lab.set(l.id,{cfg,l});
+  const rows=art.cuts(l);let index=0;
   const common={lesson:l.id,part:tidy(l.title),pages:l.source.printed.join('، ')};
   function shot(h,a,cut,continuation=false){
    a=tidy(a);
-   add({...common,h:tidy(h),a,cut,tag:cut.label,d:Math.max(6,Math.ceil(2+a.length/11.8)),continuation});
+   add({...common,index:index++,h:tidy(h),a,cut,tag:cut.label,d:Math.max(6,Math.ceil(2+a.length/11.8)),continuation});
   }
   for(let k=0;k<l.explanation.length;k++){
    const para=l.explanation[k],row=rows[k];if(!row?.length)throw Error(l.id+' / '+k);
@@ -45,17 +44,9 @@ export async function story(chapter,{human=false}={}){
     {a:app.question,b:[...app.steps,app.answer].join(' · ').length<175?[...app.steps,app.answer].join(' · '):app.answer}:
     {a:q.prompt+' '+q.options.join(' / '),b:q.options[q.answer]+' · '+q.explanation};
   const a=tidy(quiz.a),c=tidy(quiz.b);
-  add({...common,h:'اختبر فهمك',a,b:'فكّر في إجابتك قبل كشف الحل.',c,tag:'تطبيق على الدرس',quiz:true,cut:rows[0][0],d:Math.max(16,Math.ceil(Math.max(a.length,c.length)/5.1+5))});
+  add({...common,index:0,h:'اختبر فهمك',a,b:'فكّر في إجابتك قبل كشف الحل.',c,tag:'تطبيق على الدرس',quiz:true,cut:rows[0][0],d:Math.max(16,Math.ceil(Math.max(a.length,c.length)/5.1+5))});
  }
- function draw(s,p){
-  const {cfg,l}=lab.get(s.lesson),{from=0,to=1,state}=s.cut;
-  const phase=from+(to-from)*p,st={...cfg.initial(),...state};
-  let svg=(art.drawCut56?.(l,st,phase,p*s.d)??cfg.draw(st,phase,p*s.d)).match(/<svg\b[^]*?<\/svg>/)?.[0];
-  if(!svg)throw Error('Missing picture '+s.lesson);
-  if(from>to)svg=svg.replaceAll('الرؤوس تسحب الأكتين؛ لا يقصر أي خيط','تتباعد خطوط Z وتعود القطعة إلى طولها').replaceAll('حركة نوم: تقارب الوريقات مع الظلام','عودة الوريقات للانبساط بعد الظلام');
-  return svg.replace('50 65 580 395','10 40 630 445').replace(/aria-label="[^"]*"/,'aria-label="'+s.cut.label.replaceAll('"','')+'"');
- }
- return {id,chapter,title:human?'التكاثر في الإنسان':chapter.title,scenes,duration,draw,palette:palettes[id]};
+ return {id,chapter,title:human?'التكاثر في الإنسان':chapter.title,scenes,duration,palette:palettes[id]};
 }
 
 const timed={

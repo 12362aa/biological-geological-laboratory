@@ -1,6 +1,6 @@
 import {esc,loadSaved,saveLocal} from '../labs/kit.js';
 import {soundtrack} from './audio.js';
-import {renderer} from './frame.js';
+import {renderer,directional} from './frame.js';
 import {story} from './story.js';
 const clock=n=>[Math.floor(n/60),Math.floor(n%60)].map(x=>String(x).padStart(2,'0')).join(':');
 const rootKey='bio.cinema.';
@@ -74,7 +74,7 @@ export async function openFilm(root,chapter,route){
  let t=getStart(),s,playing=false,dead=false,waiting=false,raf=0,stamp=0,lastSave=-1,lastCopy='',lastDraw=-1,painting=false,again=false;
  const speed=$('[data-speed]'),audio=$('[data-audio]'),auto=$('[data-auto]'),note=$('[data-note]'),seek=$('[data-seek]'),list=$('[data-list]'),filter=$('[data-filter]'),query=$('[data-query]');
  speed.value=loadSaved(rootKey+'speed',1);if(!speed.value)speed.value='1';
- audio.value=loadSaved(rootKey+'audio','real');if(!audio.value)audio.value='off';
+ audio.value=loadSaved(rootKey+'audio','all');if(!audio.value)audio.value='off';
  auto.checked=loadSaved(rootKey+'auto',true)===true;
  sound.setMode(audio.value);sound.speed(+speed.value);
  const save=()=>{if(!saveLocal(key(id),t))msg('تعذّر الحفظ على هذا الجهاز.');lastSave=t};
@@ -126,8 +126,8 @@ export async function openFilm(root,chapter,route){
     lastCopy=copy;
     $('[data-heading]').textContent=s.h;
     $('[data-position]').textContent='المشهد '+(s.j+1)+' / '+scenes.length+' · '+s.part+(s.pages?' · ص '+s.pages:'');
-    $('[data-line]').textContent=s.a;
-    $('[data-add]').textContent=answer?s.c:s.b||'';
+    $('[data-line]').textContent=directional(s.a);
+    $('[data-add]').textContent=directional(answer?s.c:s.b||'');
     $('[data-sound]').textContent=sound.label(s);
     $('[data-lab]').href='#lesson-'+s.lesson;
     $('[data-lab]').textContent='افتح معمل الدرس ↗';
@@ -209,5 +209,5 @@ export async function openFilm(root,chapter,route){
  on(window,'pagehide',pause);
  update(true);index();
  if(auto.checked&&s.quiz&&t>=s.start+s.d*.45-.001&&t<s.start+s.d*.53){waiting=true;buttons();msg('فكّر أولًا، ثم اكشف الحل.')}
- return ()=>{dead=true;controller.abort();pause();sound.destroy()};
+ return ()=>{dead=true;controller.abort();pause();paint.dispose();sound.destroy()};
 }
