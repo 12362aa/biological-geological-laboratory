@@ -225,3 +225,21 @@ test('ملفات الصوت الستة محلية ومختلفة ومربوطة 
  assert.equal(new Set(manifest.files.map(f=>f.sha256)).size,6);
  for(const file of manifest.files){assert.equal(file.license,'CC0-1.0');assert.ok(file.durationSeconds>0);}
 });
+
+test('لا يستهلك مؤقت التلامس الصوت بينما يستأنف المتصفح السياق بعد الإخفاء',async()=>{
+ const f=mountFixture('7-10');
+ try{
+  f.toggle();await flush();assert.equal(contactRequested(f.calls),1);
+  f.hide(true);await flush();
+  const ready=deferred(),enable=f.engine.setEnabled.bind(f.engine),play=f.engine.play.bind(f.engine);
+  let running=false,attempts=0;
+  f.engine.setEnabled=async value=>{
+   await enable(value);
+   if(value){await ready.promise;running=true;}
+   return value;
+  };
+  f.engine.play=action=>{attempts++;return running&&play(action);};
+  f.hide(false);await flush();f.tick();assert.equal(attempts,1);assert.equal(contactRequested(f.calls),1);
+  ready.resolve();await flush();f.tick();f.tick();assert.equal(contactRequested(f.calls),2);
+ }finally{f.destroy();}
+});

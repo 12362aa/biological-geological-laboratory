@@ -185,7 +185,9 @@ export function mountLabAudio(mount,{lesson,engineFactory=createLabAudioEngine}=
   if(!mount.isConnected){stop();if(engine.enabled)void engine.setEnabled(false);return;}
   const state=tools&&allowed()?readLabAudioState(mount,profile):null;
   if(!state&&contactKey)stopTool();
-  if(state&&state.contact!==contactKey){contactKey=state.contact;engine.play({kind:state.kind});}
+  // A timer can fire before AudioContext.resume() settles. Only consume a
+  // contact after the engine accepts it, while the tool is still touching.
+  if(state&&state.contact!==contactKey&&engine.play({kind:state.kind}))contactKey=state.contact;
  }
  function refresh(){
   if(dead)return;
