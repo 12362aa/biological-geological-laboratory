@@ -1,3 +1,4 @@
+import {reportScene} from './scene-signals.js';
 export const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 export function rich(value){
  return String(value??'').split(/([\p{Script=Arabic}]+)/u).map(part=>{
@@ -71,7 +72,7 @@ export function mountScene(host,lesson,{initial,controls,act,draw,readings,note=
  const resizeObserver=typeof ResizeObserver==='function'?new ResizeObserver(invalidate):null;resizeObserver?.observe(viewport);
  const phase=()=>Math.min(1,position/duration);
  function syncButton(){play.textContent=paused?(position>=duration?'أعد عرض الحركة':'تشغيل الحركة'):'إيقاف الحركة';play.setAttribute('aria-pressed',String(!paused));}
- function render(updateControls=false){
+ function render(updateControls=false,reason="",control=null){
   if(!alive)return;
   if(updateControls){const focused=document.activeElement?.dataset?.control;controlsHost.innerHTML=controls(state);if(focused){const replacement=[...controlsHost.querySelectorAll('[data-control]')].find(el=>el.dataset.control===focused);replacement?.focus({preventScroll:true});}}
   let deviceVisible=false;
@@ -79,7 +80,9 @@ export function mountScene(host,lesson,{initial,controls,act,draw,readings,note=
   deviceStage.hidden=!deviceVisible;diagramButton.hidden=!deviceVisible;
   scene.hidden=deviceVisible&&!diagramOpen;
   if(!scene.hidden){const nextScene=draw(state,phase(),time/1000);if(nextScene!==lastScene){scene.innerHTML=nextScene;lastScene=nextScene;}}
-  const nextReadings=Object.entries(readings(state,phase())).map(([key,value])=>`<div class="reading"><span>${rich(key)}</span><strong>${rich(value)}</strong></div>`).join('');if(nextReadings!==lastReadings){outputs.innerHTML=nextReadings;lastReadings=nextReadings;}syncButton();
+  const currentReadings=readings(state,phase());
+  const nextReadings=Object.entries(currentReadings).map(([key,value])=>`<div class="reading"><span>${rich(key)}</span><strong>${rich(value)}</strong></div>`).join('');if(nextReadings!==lastReadings){outputs.innerHTML=nextReadings;lastReadings=nextReadings;}syncButton();
+  reportScene(host,state,phase(),currentReadings,paused,reason,control);
  }
  function tick(timestamp){
   if(!alive||paused)return;
@@ -100,8 +103,8 @@ export function mountScene(host,lesson,{initial,controls,act,draw,readings,note=
   if(isAction){
    if(key==='diagram'){diagramOpen=!diagramOpen;diagramButton.textContent=diagramOpen?'أغلق الرسم المفسّر':'افتح الرسم المفسّر';diagramButton.setAttribute('aria-expanded',String(diagramOpen));render();return;}
    if(key==='play'){paused=!paused;if(!paused&&position>=duration)position=0;render();animate();return;}
-   if(key==='step'){paused=true;cancelAnimationFrame(raf);if(position>=duration)position=0;position=Math.min(duration,position+duration/20);time+=duration/20;render();return;}
-   if(key==='reset'){state=initial();position=motion.matches?duration:0;time=0;paused=motion.matches||!autoplay;render(true);animate();return;}
+   if(key==='step'){paused=true;cancelAnimationFrame(raf);if(position>=duration)position=0;position=Math.min(duration,position+duration/20);time+=duration/20;render(false,"step");return;}
+   if(key==='reset'){state=initial();position=motion.matches?duration:0;time=0;paused=motion.matches||!autoplay;render(true,"reset");animate();return;}
    if(key==='record'){notebook.record(lesson.title,readings(state,phase()));return;}
    if(key==='repeat'){repeating=target.checked;if(!repeating&&position>=duration){position=duration;paused=true;}render();animate();return;}
   }
@@ -110,7 +113,7 @@ export function mountScene(host,lesson,{initial,controls,act,draw,readings,note=
   const updated=act?.(state,key,value);if(updated&&typeof updated==='object')state=updated;
   position=motion.matches&&paused?duration:0;time=0;
   if(target.type==='range'){const output=[...controlsHost.querySelectorAll('[data-value-for]')].find(el=>el.dataset.valueFor===key);if(output)output.textContent=`${value} ${target.dataset.unit||''}`;}
-  render(event.type!=='input');animate();
+  render(event.type!=='input',"control",key);animate();
  }
  host.addEventListener('click',handle,{signal:abort.signal});host.addEventListener('input',handle,{signal:abort.signal});host.addEventListener('change',handle,{signal:abort.signal});
  viewport.addEventListener('keydown',event=>{if(event.target!==viewport)return;const key=event.code==='Space'?'play':event.code==='ArrowRight'?'step':event.code==='KeyR'?'reset':null;if(key){event.preventDefault();host.querySelector(`[data-action=${key}]`).click();}},{signal:abort.signal});

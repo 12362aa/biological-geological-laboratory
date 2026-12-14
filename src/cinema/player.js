@@ -1,4 +1,5 @@
 import {esc,loadSaved,saveLocal} from '../labs/kit.js';
+import {motionGuide} from './guide.js';
 import {soundtrack} from './audio.js';
 import {renderer,directional} from './frame.js';
 import {story} from './story.js';
@@ -37,10 +38,11 @@ function controls(m){
  <button data-act="repeat">↻ المشهد</button><button data-act="next">السؤال التالي</button>
  <select data-speed aria-label="سرعة العرض" dir="ltr">${[.5,.75,1,1.25,1.5,2].map(x=>'<option value="'+x+'">'+x+'×</option>').join('')}</select>
  <button data-act="expand" aria-label="ملء الشاشة" title="ملء الشاشة">⛶</button></div>
- <div class="film-keys film-options"><label>الصوت <select data-audio aria-describedby="film-audio-note"><option value="off">مكتوم</option><option value="real">تسجيلات حقيقية فقط</option><option value="all">تسجيلات وتمثيل تعليمي</option></select></label>
+ <div class="film-keys film-options"><label>الصوت <select data-audio aria-describedby="film-audio-note"><option value="off">مكتوم</option><option value="real">التسجيلات فقط</option><option value="all">تسجيلات وتمثيل تعليمي</option></select></label>
+ <label>المستوى <input type="range" min="0" max="100" step="1" dir="ltr" data-volume></label>
  <label><input type="checkbox" data-auto checked> توقّف عند الأسئلة</label>
  <button data-act="reveal" hidden>اكشف الحل</button></div>
- <small id="film-audio-note" class="film-audio-note">تظهر مؤثرات صوتية مختارة في بعض المشاهد فقط. التسجيلات الحقيقية مخصّصة للأفعال المسموعة، والتمثيل التعليمي للظواهر الصامتة اختياري.</small>
+ <small id="film-audio-note" class="film-audio-note">التسجيلات لأفعال مماثلة، والتمثيل التعليمي للظواهر الصامتة اختياري.</small>
  <div data-status role="status"></div>
  </div></div>
  <section class="film-copy">
@@ -52,7 +54,8 @@ function controls(m){
  </div>
  <aside class="film-aside"><h2>دليل المشاهد</h2>
  <input type="search" data-query aria-label="البحث في مشاهد الفصل" placeholder="ابحث عن درس أو فكرة…">
- <div class="film-row"><select aria-label="تصفية المشاهد" data-filter><option value="all">كل المشاهد</option><option value="quiz">الأسئلة</option><option value="marked">علاماتي</option><option value="notes">ملاحظاتي</option></select><button data-act="focus">المشهد الحالي</button></div>
+ <div class="film-row"><select aria-label="تصفية المشاهد" data-filter><option value="all">كل المشاهد</option><option value="actions">دليل المؤثرات</option><option value="quiz">الأسئلة</option><option value="marked">علاماتي</option><option value="notes">ملاحظاتي</option></select><button data-act="focus">المشهد الحالي</button></div>
+ <small data-hint hidden>اختر حركة للرجوع إلى ما قبلها. يظل اختيار الصوت كما ضبطته.</small>
  <div data-list></div></aside></div></section>`;
 }
 export async function openFilm(root,chapter,route){
@@ -65,7 +68,21 @@ export async function openFilm(root,chapter,route){
  const controller=new AbortController();
  const on=(el,event,fn)=>el.addEventListener(event,fn,{signal:controller.signal});
  const msg=t=>$('[data-status]').textContent=t;
+ const guide=await motionGuide(m);
+ if(!root.isConnected){paint.dispose();return ()=>{}}
+ const volume=$('[data-volume]'),signal=$('[data-sound]');
+ volume.value=loadSaved(rootKey+'volume',83);
  const sound=soundtrack(msg);
+ sound.volume(+volume.value/100);
+ let activeEvent=null;
+ function showAction(){
+   const event=guide[s.j].findLast(e=>e.at<=t+.00001);
+   if(event!==activeEvent){activeEvent=event;if(filter.value==='actions')active()}
+   const allowed=e=>audio.value==='all'||audio.value==='real'&&e.real;
+   const current=guide[s.j].findLast(e=>allowed(e)&&t>=e.start&&t<e.end+.36);
+   const caption=audio.value==='off'||!+volume.value?'الصوت مكتوم':current?.caption||'';
+   if(signal.textContent!==caption)signal.textContent=caption;
+ }
  const title=new Map(chapter.lessons.map(l=>[l.id,l.title]));
  const noteKey=s=>key(id)+'.note.'+s.j;
  const marks=new Set([].concat(loadSaved(key(id)+'.marks',[])).filter(Number.isInteger));
@@ -82,14 +99,23 @@ export async function openFilm(root,chapter,route){
  const noteAt=v=>loadSaved(noteKey(v),'');
  function active(center=false){
    const prev=list.querySelector('[aria-current]');
-   const now=list.querySelector('[data-index="'+s.j+'"]');
+   const now=filter.value==='actions'?(activeEvent&&list.querySelector('[data-motion="'+activeEvent.id+'"]')):list.querySelector('[data-index="'+s.j+'"]');
    if(prev!==now){prev?.removeAttribute('aria-current');now?.setAttribute('aria-current','true')}
    if(now&&(center||prev!==now&&!list.matches(':hover,:focus-within')))list.scrollTop=now.offsetTop-list.clientHeight*.38;
  }
  function index(){
    let last, html='',q=norm(query.value.trim());
+   $('[data-hint]').hidden=filter.value!=='actions';
    for(const v of scenes){
     const k=filter.value;
+    if(k==='actions'){
+      for(const e of guide[v.j]){
+        if(q&&!norm(e.caption+' '+v.part+' '+v.tag).includes(q))continue;
+        if(last!==v.lesson){last=v.lesson;html+='<h3>'+esc(title.get(last)||v.part)+'</h3>'}
+        html+='<button data-motion="'+e.id+'" data-at="'+e.at+'"><bdi>'+clock(e.start)+'</bdi><span>'+esc(e.caption)+'</span></button>';
+      }
+      continue;
+    }
     if(k==='quiz'&&!v.quiz||k==='marked'&&!marks.has(v.j)||k==='notes'&&!noteAt(v))continue;
     if(q&&!norm([v.h,v.a,v.b,v.part,v.tag,title.get(v.lesson),noteAt(v)].join(' ')).includes(q))continue;
     if(last!==v.lesson){last=v.lesson;html+='<h3>'+esc(title.get(last)||v.part)+'</h3>'}
@@ -128,14 +154,16 @@ export async function openFilm(root,chapter,route){
     $('[data-position]').textContent='المشهد '+(s.j+1)+' / '+scenes.length+' · '+s.part+(s.pages?' · ص '+s.pages:'');
     $('[data-line]').textContent=directional(s.a);
     $('[data-add]').textContent=directional(answer?s.c:s.b||'');
-    $('[data-sound]').textContent=sound.label(s);
     $('[data-lab]').href='#lesson-'+s.lesson;
     $('[data-lab]').textContent='افتح معمل الدرس ↗';
     if(was!==s){note.value=noteAt(s);active()}
     buttons();
    }
-   $('[data-time]').textContent=clock(t);seek.value=t;
-   seek.setAttribute('aria-valuetext',clock(t));
+   showAction();
+   const time=$('[data-time]'),stampText=clock(t);
+   if(time.textContent!==stampText){time.textContent=stampText;seek.setAttribute('aria-valuetext',stampText)}
+   seek.value=t;
+
    if(force||was!==s||Math.abs(t-lastDraw)>=1/24){lastDraw=t;draw()}
  }
  function pause(){
@@ -188,7 +216,8 @@ export async function openFilm(root,chapter,route){
  };
  on(root,'click',e=>{
    const b=e.target.closest('button');if(!b)return;
-   if(b.hasAttribute('data-index')){select(scenes[+b.dataset.index]);if(innerWidth<900)$('.film-stage').scrollIntoView({block:'start'})}
+   if(b.hasAttribute('data-motion')){move(+b.dataset.at);if(innerWidth<900)$('.film-stage').scrollIntoView({block:'start'})}
+   else if(b.hasAttribute('data-index')){select(scenes[+b.dataset.index]);if(innerWidth<900)$('.film-stage').scrollIntoView({block:'start'})}
    else actions[b.dataset.act]?.();
  });
  on($('canvas'),'click',toggle);
@@ -196,6 +225,7 @@ export async function openFilm(root,chapter,route){
  on(seek,'input',()=>move(+seek.value));
  on(speed,'change',()=>{sound.speed(+speed.value);saveLocal(rootKey+'speed',+speed.value)});
  on(auto,'change',()=>{if(!auto.checked){waiting=false;buttons();msg('')}saveLocal(rootKey+'auto',auto.checked)});
+ on(volume,'input',()=>{sound.volume(+volume.value/100);saveLocal(rootKey+'volume',+volume.value);showAction()});
  on(audio,'change',()=>{sound.setMode(audio.value);sound.locate(s,t,playing,true);update(true);saveLocal(rootKey+'audio',audio.value)});
  on(note,'input',()=>{if(!saveLocal(noteKey(s),note.value))msg('لم تُحفظ الملاحظة. راجع مساحة التخزين.');if(filter.value==='notes')index()});
  on(note,'focus',()=>{if(playing)pause()});

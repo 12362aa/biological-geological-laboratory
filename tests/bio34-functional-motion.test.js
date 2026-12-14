@@ -1,22 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
+import {cinemaProbe} from '../src/labs/kit.js';
 import {Window} from 'happy-dom';
 import {chapter3} from '../src/data/chapter3.js';
 import {chapter4} from '../src/data/chapter4.js';
 
-async function configFor(number){
- const root=new URL('../src/labs/',import.meta.url);
- const kit=fs.readFileSync(new URL('kit.js',root),'utf8').split('export function mountScene')[0]+'export function mountScene(h,l,c){return c;}';
- const source=fs.readFileSync(new URL(`chapter${number}.js`,root),'utf8')
-  .replace("'./kit.js'",JSON.stringify('data:text/javascript;base64,'+Buffer.from(kit).toString('base64')))
-  .replace(/(['"])(\.\.\/science\/chapter\d\.js|\.\/bio34-[^'"]+)\1/g,(_,quote,spec)=>JSON.stringify(new URL(spec,root).href));
- return import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
-}
+function configFor(chapter){return import(`../src/labs/chapter${chapter}.js`);}
+
 function fragment(markup){const window=new Window();window.document.body.innerHTML=markup;return window.document.body;}
 
 test('nuclear transfer moves one donor nucleus and does not duplicate the recipient during extraction',async()=>{
- const module=await configFor(3),config=module.mountLab(null,chapter3.lessons.find(l=>l.id==='3-18'));
+ const module=await configFor(3),config=module.mountLab(cinemaProbe,chapter3.lessons.find(l=>l.id==='3-18'));
  for(const [stage,expected]of [[0,2],[1,2],[2,1],[3,1]])for(const phase of[0,.5,1]){
   const state={...config.initial(),stage};const dom=fragment(config.draw(state,phase,0));
   const nuclei=dom.querySelectorAll('circle[fill="url(#b34-nuclear)"]');
@@ -26,7 +20,7 @@ test('nuclear transfer moves one donor nucleus and does not duplicate the recipi
 });
 
 test('antibody approach uses two ligands and completed binding does not restart their approach',async()=>{
- const module=await configFor(4),config=module.mountLab(null,chapter4.lessons.find(l=>l.id==='4-6'));
+ const module=await configFor(4),config=module.mountLab(cinemaProbe,chapter4.lessons.find(l=>l.id==='4-6'));
  for(const shape of ['triangle','circle','square'])for(const stage of [0,1,2,3])for(const phase of[0,.5,1]){
   const state={...config.initial(),stage,shape,antigen:shape};const dom=fragment(config.draw(state,phase,0));
   const ligands=dom.querySelectorAll('[fill="#c37e68"],[fill="#c88b74"]');

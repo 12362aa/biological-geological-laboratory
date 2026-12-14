@@ -1,4 +1,6 @@
-/** Recorded tool contact and optional notebook cues. Biological processes remain silent. */
+/** Keep illustrative signals separate from tool and notebook recordings. */
+import {lessonCueProfile, motionURLs, sceneCueIndex} from './labs/lesson-cues.js';
+import {watchScene} from './labs/scene-signals.js';
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,Number.isFinite(Number(v))?Number(v):min));
 const pencils=['pencil-1','pencil-2','pencil-3'];
 const notebookSounds=[...pencils,'page-turn'];
@@ -6,6 +8,7 @@ const contactSounds={streak:'stone-scrape',scratch:'mineral-scratch'};
 export const LAB_AUDIO_RECORDINGS=Object.freeze(Object.fromEntries(
  [...Object.values(contactSounds),...notebookSounds].map(id=>[id,new URL('./audio/'+id+'.mp3',import.meta.url).href])
 ));
+const supported = {...LAB_AUDIO_RECORDINGS, ...motionURLs};
 export function getLabAudioProfile(lesson){
  const id=lesson?.id??lesson;
  const contact=id==='7-10'?'streak':id==='7-11'?'scratch':null;
@@ -30,6 +33,12 @@ export function loadLabAudioRecording(url,context){
     const pending=recordingBytes.get(key).then(bytes=>context.decodeAudioData(bytes.slice(0)));
     decodedRecordings.set(key,pending);void pending.catch(()=>{if(decodedRecordings.get(key)===pending)decodedRecordings.delete(key);});
   }
+  // Long sessions can visit 86 lessons. Keep the shared cache bounded.
+  while (decodedRecordings.size > 40) {
+    const first = decodedRecordings.keys().next().value;
+    decodedRecordings.delete(first);
+    recordingBytes.delete(first);
+  }
   return decodedRecordings.get(key);
 }
 export function createLabAudioEngine({contextFactory,recordingLoader=loadLabAudioRecording,onError=()=>{}}={}){
@@ -49,14 +58,14 @@ export function createLabAudioEngine({contextFactory,recordingLoader=loadLabAudi
   }
   function loadRecording(id){
     if(!loading.has(id)){
-      const pending=recordingLoader?Promise.resolve().then(()=>recordingLoader(LAB_AUDIO_RECORDINGS[id],context)).then(buffer=>Number.isFinite(buffer?.duration)&&buffer.duration>0?buffer:null).catch(()=>null):Promise.resolve(null);
+      const pending=recordingLoader?Promise.resolve().then(()=>recordingLoader(supported[id],context)).then(buffer=>Number.isFinite(buffer?.duration)&&buffer.duration>0?buffer:null).catch(()=>null):Promise.resolve(null);
       loading.set(id,pending);void pending.then(buffer=>{if(!dead&&buffer)recordings.set(id,buffer);else loading.delete(id);});
     }
     return loading.get(id);
   }
   let selected=[];
   function primeRecordings(){
-    if(recordingLoader)for(const id of selected)if(Object.hasOwn(LAB_AUDIO_RECORDINGS,id))void loadRecording(id);
+    if(recordingLoader)for(const id of selected)if(Object.hasOwn(supported,id))void loadRecording(id);
   }
   const audible=()=>!dead&&enabled&&volume>0&&context?.state==='running'&&master;
   async function closeContext(){if(context&&context.state!=='closed')try{await context.close();}catch{}}
@@ -111,7 +120,7 @@ export function createLabAudioEngine({contextFactory,recordingLoader=loadLabAudi
     const source=context.createBufferSource(),gain=context.createGain();source.buffer=buffer;source.playbackRate.value=1;gain.gain.value=1;source.connect(gain);gain.connect(master);sampledActions.set(id,own([source,gain],[source]));source.start();source.stop(context.currentTime+buffer.duration);return true;
   }
   function play(action){
-    if(!audible()||!action||!Object.hasOwn(LAB_AUDIO_RECORDINGS,action.kind))return false;
+    if(!audible()||!action||!Object.hasOwn(supported,action.kind))return false;
     let id=action.kind;
     if(!recordingLoader||!id)return false;
     if(recordings.has(id))return recordings.get(id)?playRecording(recordings.get(id),id):false;
@@ -120,7 +129,7 @@ export function createLabAudioEngine({contextFactory,recordingLoader=loadLabAudi
       if(pendingActions.get(id)!==token)return;pendingActions.delete(id);
       // Loading must never replay a stale gesture after mute, navigation or a
       // slow first download. Repeated pending actions collapse to one.
-      if(epoch!==soundEpoch||!audible()||context.currentTime-requestedAt>.35)return;
+      if(epoch!==soundEpoch||!audible()||context.currentTime-requestedAt>(Object.hasOwn(motionURLs,id) ? .18 : .35))return;
       if(buffer)playRecording(buffer,id);
     });
     return true;
@@ -136,21 +145,25 @@ export function createLabAudioEngine({contextFactory,recordingLoader=loadLabAudi
 export function mountLabAudio(mount,{lesson,engineFactory=createLabAudioEngine}={}){
  if(!mount?.ownerDocument)return ()=>{};
  const profile=getLabAudioProfile(lesson),doc=mount.ownerDocument,win=doc.defaultView||globalThis,abort=new win.AbortController();
- const tool=contactSounds[profile.contact];
+ const tool=contactSounds[profile.contact], cueProfile=lessonCueProfile(profile.id);
+ let motion=false;
  const toolName=profile.contact==='streak'?'لوح المخدش':'قلم الصلادة';
  let dead=false,tools=false,book=false,hidden=Boolean(doc.hidden),pageHidden=false,contactKey='',lastUI='',error='',pencil=0;
  const engine=engineFactory({onError:()=>{
-  tools=book=false;error='تعذّر تشغيل الصوت. يمكنك متابعة المشهد وتسجيل الملاحظات.';update();
+  tools=book=motion=false;error='تعذّر تشغيل الصوت. يمكنك متابعة المشهد وتسجيل الملاحظات.';update();
  }});
  const toolbar=doc.createElement('section');toolbar.className='lab-audio';toolbar.setAttribute('aria-label','أصوات الأطلس');
  toolbar.innerHTML=`<div class="lab-audio-controls">
    ${tool?'<button type="button" class="quiet-button" data-lab-audio-toggle aria-pressed="false"></button>':''}
+   ${cueProfile?'<button type="button" class="quiet-button" data-motion-audio-toggle aria-pressed="false"></button>':''}
    <button type="button" class="quiet-button" data-notebook-audio-toggle aria-pressed="false"></button>
    <label>المستوى <input data-lab-audio-volume type="range" min="0" max="100" value="35" aria-label="مستوى أصوات الأطلس"><output>35٪</output></label>
   </div>
   <p role="status" data-lab-audio-status></p>
   <details><summary>عن التسجيلات</summary>
    ${tool?'<p>تسجيل حقيقي لاحتكاك حجر يقرّب صوت '+toolName+' عند بدء التلامس. لا يحدّد الصوت نوع المعدن أو نتيجة الاختبار.</p>':''}
+   <p>التمثيل الصوتي إشارة تعليمية اختيارية لمتابعة التغيّر في الرسم. لا يمثّل الصوت الحقيقي للظاهرة أو سرعة حدوثها.</p>
+   <a href="./src/audio/motion/CREDITS.md" target="_blank" rel="noopener">مصادر إشارات الحركة</a>
    <p>يمكنك سماع قلم عند حفظ المشاهدة وتقليب ورقة عند تفريغ الدفتر. هذه أصوات للدفتر فقط. تعمل كل الأدوات دون صوت.</p>
    <a href="./src/audio/CREDITS.md" target="_blank" rel="noopener">مصادر التسجيلات ورخصها</a>
   </details>`;
@@ -159,17 +172,19 @@ export function mountLabAudio(mount,{lesson,engineFactory=createLabAudioEngine}=
  const allowed=()=>!hidden&&!pageHidden&&!dead&&mount.isConnected&&engine.enabled&&engine.volume>0;
  function update(){
   if(dead)return;
-  const active=tools||book;
+  const active=tools||book||motion;
   const message=error||(active&&(hidden||pageHidden)?'الصوت متوقف أثناء إخفاء الصفحة.':
    active&&!engine.volume?'مستوى الصوت صفر.':
-   [tools?'يُسمع احتكاك الحجر عند ملامسة '+toolName+' للعينة.':tool?'صوت الأداة مغلق.':'المشهد هادئ.',
-    book?'صوت القلم عند الحفظ والورق عند التفريغ.':'صوت الدفتر مغلق.'].join(' '));
+   [tools?'يُسمع احتكاك الحجر عند ملامسة '+toolName+' للعينة.':tool?'صوت الأداة مغلق.':motion?'':'المشهد هادئ.',
+    motion?'إشارة تعليمية عند '+cueProfile.label+'.':cueProfile?'التمثيل الصوتي مغلق.':'',
+    book?'صوت القلم عند الحفظ والورق عند التفريغ.':'صوت الدفتر مغلق.'].filter(Boolean).join(' '));
   const key=message+'|'+tools+'|'+book;
   if(key===lastUI)return;lastUI=key;
   function setButton(selector,on,name){
    const button=toolbar.querySelector(selector);
    button.setAttribute('aria-pressed',String(on));button.textContent=(on?'اكتم ':'فعّل ')+name;
   }
+  if(cueProfile)setButton('[data-motion-audio-toggle]',motion,'التمثيل الصوتي');
   if(tool)setButton('[data-lab-audio-toggle]',tools,'صوت '+toolName);
   setButton('[data-notebook-audio-toggle]',book,'أصوات الدفتر');
   toolbar.querySelector('[data-lab-audio-status]').textContent=message;
@@ -191,7 +206,7 @@ export function mountLabAudio(mount,{lesson,engineFactory=createLabAudioEngine}=
  }
  function refresh(){
   if(dead)return;
-  const ids=[...(tools?[tool]:[]),...(book?notebookSounds:[])];
+  const ids=[...(tools?[tool]:[]),...(book?notebookSounds:[]),...(motion?cueProfile.samples:[])];
   if(hidden||pageHidden||!ids.length)stop();
   void engine.setEnabled(Boolean(ids.length)&&!hidden&&!pageHidden,ids).then(sync);
   update();
@@ -199,6 +214,8 @@ export function mountLabAudio(mount,{lesson,engineFactory=createLabAudioEngine}=
  on(toolbar,'click',event=>{
   if(event.target.closest('[data-lab-audio-toggle]')){
    tools=!tools;if(!tools)stopTool();
+  }else if(event.target.closest('[data-motion-audio-toggle]')){
+   motion=!motion;if(!motion)stopMotion();
   }else if(event.target.closest('[data-notebook-audio-toggle]')){
    book=!book;if(!book)engine.stopKinds?.(notebookSounds);
   }else return;
@@ -231,9 +248,39 @@ export function mountLabAudio(mount,{lesson,engineFactory=createLabAudioEngine}=
  on(doc,'visibilitychange',()=>{hidden=Boolean(doc.hidden);refresh();});
  on(win,'pagehide',()=>{pageHidden=true;refresh();});
  on(win,'pageshow',()=>{pageHidden=false;hidden=Boolean(doc.hidden);refresh();});
+ let previous=null, changes=0, lastChange=-Infinity;
+ const variants=new Map();
+ const stopMotion=()=>{if(cueProfile)engine.stopKinds?.(cueProfile.samples);};
+ const unwatch=cueProfile?watchScene(mount,frame=>{
+  const {trigger}=cueProfile;
+  const before=previous;
+  const now=previous={
+   phase: frame.phase, paused: frame.paused, control: frame.control,
+   state: frame.state, selected: trigger.keys?{...frame.state}:null,
+   value: trigger.key?frame.readings[trigger.key]:null
+  };
+  if(!before)return;
+  const rewound=now.phase<before.phase || frame.reason==='reset' || frame.control;
+  if(rewound&&!trigger.keys)changes=0;
+  const index=sceneCueIndex(cueProfile,before,now,changes);
+  if(trigger.key && index>=0)changes++;
+  if(!motion||!allowed())return;
+  if((now.paused&&!before.paused)||frame.reason==='reset'||frame.reason==='step'||(frame.control&&!trigger.keys))stopMotion();
+  if(index<0)return;
+  const time=win.performance.now();
+  // Changing a slider should produce one short gesture, not dozens of clicks.
+  if(now.control && time-lastChange<320)return;
+  lastChange=time;
+  const sounds=cueProfile.cues[index].clips, n=variants.get(index)||0;
+  stopMotion();
+  if(engine.play({kind:sounds[n%sounds.length]})){
+   variants.set(index,n+1);
+   if(trigger.keys)changes++;
+  }
+ }):()=>{};
  const timer=tool?win.setInterval(sync,60):null;update();
  return()=>{
-  if(dead)return;dead=true;abort.abort();
+  if(dead)return;dead=true;abort.abort();unwatch();
   if(timer!==null)win.clearInterval(timer);
   stop();engine.dispose();toolbar.remove();
  };

@@ -1,0 +1,61 @@
+# مصادر الإشارات التعليمية
+
+تُسمع هذه الإشارات عند اختيار التمثيل الصوتي فقط. لكل إشارة مزيجان بالتناوب. استخدمنا أجزاء من تسجيلات الحركة والاحتكاك والسوائل والحجارة بتغيير السرعة والنطاق الترددي والتدرّج ومستوى كل طبقة. تعبّر عن تغيّر في العرض ولا تسجّل أصواتًا داخل الجسم أو الخلية. ترتبط أصوات الأدوات والدفتر المنفصلة [بمصادرها الخاصة](../CREDITS.md).
+
+المصادر من Freesound بترخيص [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). يضم [بيان الملفات](manifest.json) رابط كل تسجيل ورمزه وبصمته وبصمة كل مزيج وتوقيت طبقاته.
+
+- bubble_0 · [Guggling/Bubbling Water](https://freesound.org/people/hotpin7/sounds/875132/) · hotpin7
+- bubble_1 · [R25-04-Blow Bubbles with Straw.wav](https://freesound.org/people/craigsmith/sounds/480849/) · craigsmith
+- bubble_3 · [water bubbles.wav](https://freesound.org/people/Chrisfiedlermusic/sounds/610010/) · Chrisfiedlermusic
+- drip_0 · [w_c_oo_10.wav](https://freesound.org/people/sandome/sounds/68330/) · sandome
+- drip_1 · [Water_drop_9.wav](https://freesound.org/people/deleted_user_2104797/sounds/166325/) · deleted_user_2104797
+- drip_2 · [Water Drip Free](https://freesound.org/people/AardsReal/sounds/842164/) · AardsReal
+- drip_3 · [Drop - Water](https://freesound.org/people/mattfinarelli/sounds/533146/) · mattfinarelli
+- drip_4 · [waterdrop.m4a](https://freesound.org/people/DigPro120/sounds/558850/) · DigPro120
+- ebag_1 · [Backpack Drop.wav](https://freesound.org/people/CalGre/sounds/467118/) · CalGre
+- ebox_3 · [Small cardboard box falling on mic](https://freesound.org/people/cb9382/sounds/875202/) · cb9382
+- ebox_4 · [Cardboard Box Drop.wav](https://freesound.org/people/VSokorelos/sounds/346169/) · VSokorelos
+- eflap_1 · [Wing Flap (Flag Flapping) 5a](https://freesound.org/people/ani_music/sounds/244982/) · ani_music
+- elight_1 · [Candle blow.wav](https://freesound.org/people/JacobEmanuelMadrid/sounds/656818/) · JacobEmanuelMadrid
+- elight_4 · [blowing out candle.wav](https://freesound.org/people/Reitanna/sounds/242867/) · Reitanna
+- elight_9 · [Blowing Out Candle_shorter.wav](https://freesound.org/people/tlcolbe/sounds/406647/) · tlcolbe
+- eoar_0 · [Water_Paddle_soft_023.wav](https://freesound.org/people/EpicWizard/sounds/316598/) · EpicWizard
+- eoar_3 · [Paddles rowing on a calm water stream](https://freesound.org/people/brunoboselli/sounds/249707/) · brunoboselli
+- erips_1 · [TearingPaper11](https://freesound.org/people/falcospizaetus/sounds/489968/) · falcospizaetus
+- erock_1 · [stone_rock_mono_falling.wav](https://freesound.org/people/EricsSoundschmiede/sounds/668606/) · EricsSoundschmiede
+- erock_2 · [Slow Pebble Tumble.wav](https://freesound.org/people/bbrocer/sounds/398698/) · bbrocer
+- erope_0 · [Rope - leash - small - stretched - tighten - woosh - metalic rattle.wav](https://freesound.org/people/ValentinPetiteau/sounds/624487/) · ValentinPetiteau
+- erope_2 · [ropes](https://freesound.org/people/ssierra1202/sounds/391946/) · ssierra1202
+- esheet_4 · [Pages Rolling](https://freesound.org/people/VithorMoraes/sounds/391352/) · VithorMoraes
+- esplash_0 · [Waboba Moon Ball Water Splash 8](https://freesound.org/people/qubodup/sounds/867463/) · qubodup
+- esplash_2 · [water_splash_10shots.wav](https://freesound.org/people/vibe_crc/sounds/50623/) · vibe_crc
+- filter_0 · [Trickling Water 5](https://freesound.org/people/Yoyodaman234/sounds/349076/) · Yoyodaman234
+- filter_1 · [Water Trickling Ambience-old1.wav](https://freesound.org/people/Bird_man/sounds/316778/) · Bird_man
+- filter_4 · [trickle](https://freesound.org/people/sangtao/sounds/189672/) · sangtao
+- filter_6 · [Water Trickling](https://freesound.org/people/WasabiWielder/sounds/360735/) · WasabiWielder
+- grind_1 · [Stone rolling on stone_pestle & mortar.wav](https://freesound.org/people/Alex_hears_things/sounds/316688/) · Alex_hears_things
+- grind_3 · [Thai_MorTar_Pestle.wav](https://freesound.org/people/werapol/sounds/337619/) · werapol
+- grind_5 · [Mortar and pestle (mic at the side/mic tepi)](https://freesound.org/people/Muizz737/sounds/746522/) · Muizz737
+- grind_8 · [mortar_pestle.wav](https://freesound.org/people/StarTowerStudio/sounds/424981/) · StarTowerStudio
+- grit_0 · [sandfall5.wav](https://freesound.org/people/Wagna/sounds/326304/) · Wagna
+- grit_1 · [pour out gravel on the stairs.wav](https://freesound.org/people/Dalibor/sounds/34175/) · Dalibor
+- grit_2 · [Gravel Pouring.wav](https://freesound.org/people/cartoonrob/sounds/588467/) · cartoonrob
+- grit_3 · [Pouring Gravel.mp3](https://freesound.org/people/sassyde/sounds/271130/) · sassyde
+- pcoil_1 · [Wire spool brush.wav](https://freesound.org/people/bassoonrckr/sounds/329367/) · bassoonrckr
+- pglass_3 · [Glass Tap](https://freesound.org/people/alegemaate/sounds/667275/) · alegemaate
+- pglass_5 · [Glass Taps](https://freesound.org/people/joerhino71/sounds/877037/) · joerhino71
+- phair_0 · [swiping or wiping](https://freesound.org/people/takareads/sounds/844975/) · takareads
+- phair_2 · [4 strokes on a fabric desk mat](https://freesound.org/people/franckwalden/sounds/832225/) · franckwalden
+- plight_4 · [shells and quartz crystals delicately scraping marble and tapping ceramic plate.wav](https://freesound.org/people/CVLTIV8R/sounds/800116/) · CVLTIV8R
+- plight_5 · [quartz crystal tapping ceramic plate-003.wav](https://freesound.org/people/CVLTIV8R/sounds/800114/) · CVLTIV8R
+- pour_0 · [Pouring water into a glass](https://freesound.org/people/ahamirikia/sounds/710550/) · ahamirikia
+- pour_1 · [Pouring water fast into a glass.wav](https://freesound.org/people/PlayPauseAndRewind/sounds/120527/) · PlayPauseAndRewind
+- pour_2 · [Pouring water into a glass](https://freesound.org/people/astonedf/sounds/841426/) · astonedf
+- pour_3 · [ZOOM0014.flac](https://freesound.org/people/residentsparking/sounds/243558/) · residentsparking
+- pour_4 · [Water is Poured into a Glass](https://freesound.org/people/Mish7913/sounds/741348/) · Mish7913
+- rock_3 · [Stone Crumble 2](https://freesound.org/people/Kastenfrosch/sounds/521956/) · Kastenfrosch
+- rock_4 · [Rocks.wav](https://freesound.org/people/adamgryu/sounds/336023/) · adamgryu
+- wash_0 · [water trickle small splash roomy bgsound.flac](https://freesound.org/people/kyles/sounds/454337/) · kyles
+- wash_1 · [Small_Splashes.wav](https://freesound.org/people/N-RAZM/sounds/390391/) · N-RAZM
+- wash_2 · [water splash 2](https://freesound.org/people/swordofkings128/sounds/398039/) · swordofkings128
+- wash_4 · [Water plopping in pulling out small object.wav](https://freesound.org/people/vjoe1985/sounds/233975/) · vjoe1985

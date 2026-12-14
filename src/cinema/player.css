@@ -66,3 +66,9 @@
 @media(max-width:920px){.film-layout{grid-template-columns:1fr}.cinema [data-list]{max-height:45vh}.film-summary{display:none}}
 @media(max-width:600px){.cinema{margin:14px auto}.film-transport{padding:8px}.film-keys button,.film-keys select,.film-keys label{font-size:.88rem}.film-keys button,.film-keys select{padding:5px 8px}.film-options select{max-width:175px}.film-copy{padding:13px}.film-copy p{font-size:1.07rem}.film-stage{border-radius:12px}.cinema>header{margin-bottom:10px}.film-keys{gap:5px}#site-header nav{flex-wrap:wrap;gap:10px}}
 @media(max-height:480px) and (orientation:landscape){.film-stage:fullscreen .film-options label,.film-stage.expanded .film-options label{display:none}.film-options:not(:has(button:not([hidden]))){margin-top:0}.film-stage:is(:fullscreen,.expanded) .film-keys button{min-height:32px}}
+
+.cinema [data-volume]{max-width:110px;padding:0}
+.cinema [data-hint]:not([hidden]){display:block;line-height:1.75;margin:8px 0;color:var(--muted)}
+.cinema [data-sound]{min-height:1.65em;color:var(--accent);font-weight:700}
+.cinema [data-list] button span{min-width:0;flex:1}
+.cinema [data-list] button bdi{direction:ltr}
